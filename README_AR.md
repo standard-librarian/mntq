@@ -333,9 +333,6 @@
 # تشغيل التحقق الشامل (Z3 + توليد Lean 4 + lake build + فحص #print axioms)
 cargo run --bin razi -- verify-all
 
-# فتح المختبر البصري العربي (razi-studio) على المتصفح
-cargo run --bin razi -- studio --port 7860
-
 # تشغيل سند المنع في مسألة استحالة الكذب (اكتشاف نموذج العالمين آلياً)
 cargo run --bin razi -- man texts/kalam_non_deception/istihalat_al_kadhib.mntq --premise "شمول الكلام للعلم"
 

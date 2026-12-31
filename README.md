@@ -1,6 +1,6 @@
 # `razi-lean`
 
-**A 100% Pure-Rust Post-Classical Arabic *Mantiq* (`.mntq`) Compiler, `Z3` / `cvc5` *Hashiya* Countermodel Engine, Lean 4 Verification Kernel, LSP, and RTL Scholar Workbench for *'Ilm al-Kalam*.**
+**A 100% Pure-Rust Post-Classical Arabic *Mantiq* (`.mntq`) Compiler, `Z3` / `cvc5` *Hashiya* Countermodel Engine, Lean 4 Verification Kernel, and LSP for *'Ilm al-Kalam*.**
 
 - **Zero Python anywhere in the repository** — 100% Pure Rust (Edition 2024 Cargo workspace) + Lean 4 (`Mathlib`, zero-warning `module` system) + **`Z3` and live-verified `cvc5`** via clean SMT-LIB2 stdio (`--solver z3` / `--solver cvc5`).
 - **Parameterized Bimodal Kripke Semantics** — Supports explicit alethic frames (`إطار: K | T | K4 | S4 | S5`) AND a distinct temporal/state accessibility relation (`temp`) for Avicennan *Da'ima* (`دائماً`), plus kernel-verified separation proofs (`دائماً ⊬ بالضرورة`, `K ⊬ T`).
@@ -31,7 +31,6 @@ razi-lean/
 │   ├── razi-smt/              # SMT-LIB2 emitter + Z3/cvc5 stdio runner + Arabic model narrator + Alloy JSON
 │   ├── razi-lean/             # Deterministic .mntq + Z3 models -> Lean 4 transpiler + #print axioms auditor
 │   ├── razi-lsp/              # tower-lsp Language Server for .mntq (diagnostics, Dawr warnings, hover)
-│   ├── razi-studio/           # axum + rust-embed RTL Arabic / LTR English Workbench + Alloy-style SVG
 │   └── razi-cli/              # Single `razi` CLI binary + `razi verify-all` CI gate
 ├── lean/
 │   ├── lakefile.toml
@@ -79,9 +78,6 @@ cargo run --bin razi -- musadara texts/kalam_non_deception/musadara_trap.mntq
 
 # Transpile a .mntq file + Z3 models into a standalone Lean 4 module
 cargo run --bin razi -- export-lean texts/razi_matalib/totality_of_contingents.mntq --out /tmp/Totality.lean
-
-# Launch the embedded RTL Arabic / LTR English Scholar Workbench (http://127.0.0.1:7860)
-cargo run --bin razi -- studio --port 7860
 
 # Start the .mntq Language Server (LSP) on stdio for VS Code / Zed
 cargo run --bin razi -- lsp

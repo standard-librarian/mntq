@@ -14,7 +14,6 @@ razi-ir.workspace = true
 razi-smt.workspace = true
 razi-lean.workspace = true
 razi-lsp.workspace = true
-razi-studio.workspace = true
 clap.workspace = true
 tokio.workspace = true
 serde_json.workspace = true

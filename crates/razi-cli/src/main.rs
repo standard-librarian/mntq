@@ -110,15 +110,6 @@ enum Commands {
     },
     /// Start the `tower-lsp` Language Server for `.mntq` files on stdio
     Lsp,
-    /// Launch the embedded RTL Arabic / LTR English Scholar Workbench (`razi-studio`)
-    Studio {
-        /// Port to serve on
-        #[arg(long, default_value_t = 7860)]
-        port: u16,
-        /// Workspace root containing `texts/`
-        #[arg(long)]
-        root: Option<PathBuf>,
-    },
 }
 
 #[tokio::main]
@@ -154,14 +145,6 @@ async fn main() -> ExitCode {
         Commands::VerifyAll { root } => cmd_verify_all(&engine, root),
         Commands::Lsp => {
             razi_lsp::run_lsp_stdio().await;
-            ExitCode::SUCCESS
-        }
-        Commands::Studio { port, root } => {
-            let root = root.unwrap_or_else(|| std::env::current_dir().unwrap_or_default());
-            if let Err(e) = razi_studio::serve_studio(root, port).await {
-                eprintln!("خطأ في تشغيل razi-studio: {e}");
-                return ExitCode::FAILURE;
-            }
             ExitCode::SUCCESS
         }
     }
