@@ -1,0 +1,5 @@
+/target
+/lean/.lake
+/lean/lake-manifest.json
+**/*.rs.bk
+.DS_Store

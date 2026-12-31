@@ -1,0 +1,21 @@
+[package]
+name = "razi-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "razi"
+path = "src/main.rs"
+
+[dependencies]
+razi-syntax.workspace = true
+razi-ir.workspace = true
+razi-smt.workspace = true
+razi-lean.workspace = true
+razi-lsp.workspace = true
+razi-studio.workspace = true
+clap.workspace = true
+tokio.workspace = true
+serde_json.workspace = true
+miette.workspace = true

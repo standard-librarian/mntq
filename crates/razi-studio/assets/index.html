@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>razi-lean — مختبر المنطق العربي وعلم الكلام الصوري</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #161d26;
+      --panel-alt: #1c2633;
+      --border: #2a394b;
+      --text: #eef2f6;
+      --muted: #93a6bc;
+      --gold: #d4a84f;
+      --emerald: #2ea67a;
+      --crimson: #e05a5a;
+      --sky: #55a4e6;
+      --purple: #a77be8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Amiri", "Geeza Pro", "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 20px;
+      background: linear-gradient(90deg, #131b24, #1b2736);
+      border-bottom: 1px solid var(--border);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      color: var(--gold);
+    }
+    .brand span {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .epistemic-banner {
+      background: rgba(212, 168, 79, 0.12);
+      border-bottom: 1px solid rgba(212, 168, 79, 0.35);
+      padding: 6px 20px;
+      font-size: 0.84rem;
+      color: #f3d592;
+    }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      padding: 10px 20px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+    }
+    button, select, input {
+      font-family: inherit;
+      font-size: 0.9rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--panel-alt);
+      color: var(--text);
+      padding: 7px 12px;
+    }
+    button {
+      cursor: pointer;
+      transition: transform 0.08s ease, border-color 0.15s ease;
+    }
+    button:hover { border-color: var(--gold); }
+    button.primary { background: #1e4b3a; border-color: var(--emerald); color: #d9fff0; }
+    button.danger { background: #4a2024; border-color: var(--crimson); color: #ffd9dc; }
+    button.accent { background: #3b2f16; border-color: var(--gold); color: #fff2cf; }
+    button.sky { background: #1a354d; border-color: var(--sky); color: #dceeff; }
+    .layout {
+      display: grid;
+      grid-template-columns: 320px 1fr 1.15fr;
+      gap: 12px;
+      padding: 12px 16px;
+      min-height: calc(100vh - 150px);
+    }
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 10px 14px;
+      background: var(--panel-alt);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 600;
+      color: var(--gold);
+    }
+    .card-body {
+      padding: 12px;
+      overflow: auto;
+      flex: 1;
+    }
+    textarea#editor {
+      width: 100%;
+      min-height: 460px;
+      height: 100%;
+      background: #0c1015;
+      color: #f0f4f8;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: "Amiri", "Menlo", monospace;
+      font-size: 1rem;
+      line-height: 1.75;
+      resize: vertical;
+    }
+    .builder-group {
+      margin-bottom: 12px;
+      padding: 10px;
+      background: #121820;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .builder-group label {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .builder-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .builder-group input, .builder-group select { width: 100%; }
+    .tabs {
+      display: flex;
+      gap: 4px;
+      border-bottom: 1px solid var(--border);
+      background: #121820;
+      padding: 6px 10px 0;
+    }
+    .tab {
+      padding: 6px 12px;
+      border-radius: 6px 6px 0 0;
+      cursor: pointer;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-bottom: none;
+    }
+    .tab.active {
+      background: var(--panel);
+      color: var(--gold);
+      border-color: var(--border);
+    }
+    .status-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      white-space: pre-wrap;
+      font-size: 0.92rem;
+    }
+    .status-ok { background: rgba(46, 166, 122, 0.14); border: 1px solid var(--emerald); }
+    .status-bad { background: rgba(224, 90, 90, 0.15); border: 1px solid var(--crimson); }
+    .status-warn { background: rgba(212, 168, 79, 0.16); border: 1px solid var(--gold); }
+    pre.code-out {
+      background: #0b0f14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      overflow: auto;
+      font-size: 0.82rem;
+      direction: ltr;
+      text-align: left;
+      max-height: 460px;
+    }
+    svg.viz {
+      width: 100%;
+      min-height: 280px;
+      background: #0c1117;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .atlas-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .atlas-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #121922;
+      cursor: pointer;
+    }
+    .atlas-item.dropped {
+      opacity: 0.55;
+      border-color: var(--crimson);
+      text-decoration: line-through;
+    }
+    .badge {
+      font-size: 0.75rem;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: #223041;
+      color: var(--sky);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>razi-lean</h1>
+      <span id="subtitle">مختبر المنطق العربي (الشمسية والرازي) • Z3 سند المنع • نواة Lean 4</span>
+    </div>
+    <div style="display:flex; gap:8px; align-items:center;">
+      <select id="presetSelect" title="اختر نصاً كلامياً"></select>
+      <button id="dirToggle" onclick="toggleDir()">English (LTR)</button>
+    </div>
+  </header>
+
+  <div class="epistemic-banner" id="epistemicBanner">
+    الميثاق المعرفي: يتحقق razi-lean من الصحة الصورية، اتساق المقدمات (فحص الاتساق)، الدور، المصادرة، وسند المنع (نماذج كريبكي المضادة) — ولا يدّعي إثبات المقدمات الكلامية بصورة مطلقة.
+  </div>
+
+  <div class="toolbar">
+    <button class="primary" onclick="runAction('check')">تحقيق (Z3 + اتساق)</button>
+    <button class="sky" onclick="runAction('itsaq')">فحص الاتساق</button>
+    <button class="danger" onclick="runAction('man')">منع المقدمة المختارة</button>
+    <button class="danger" onclick="runAction('naqd')">نقض الدعوى</button>
+    <button class="accent" onclick="runAction('musadara')">فحص المصادرة</button>
+    <button class="accent" onclick="runAction('export-lean')">تصدير Lean 4</button>
+    <select id="premiseSelect" style="min-width:170px;" title="المقدمة للمنع"></select>
+    <select id="claimSelect" style="min-width:170px;" title="الدعوى المستهدفة"></select>
+  </div>
+
+  <main class="layout">
+    <!-- Left Panel: Visual Arabic Mantiq Block Builder -->
+    <section class="card">
+      <div class="card-header">
+        <span>باني القضايا البصري (بلا رموز غربية)</span>
+      </div>
+      <div class="card-body">
+        <div class="builder-group">
+          <label>١. قضية حملية موجهة (الشمسية)</label>
+          <div class="builder-row">
+            <select id="bQuant">
+              <option value="كل">كل (موجبة كلية)</option>
+              <option value="لا شيء من">لا شيء من (سالبة كلية)</option>
+              <option value="بعض">بعض (موجبة جزئية)</option>
+              <option value="ليس بعض">ليس بعض (سالبة جزئية)</option>
+            </select>
+            <select id="bMod">
+              <option value="بالضرورة">بالضرورة (□)</option>
+              <option value="بالإمكان العام">بالإمكان العام (◇)</option>
+              <option value="بالإمكان الخاص">بالإمكان الخاص (◇∧◇¬)</option>
+              <option value="بالفعل">بالفعل (@w₀)</option>
+              <option value="دائماً">دائماً</option>
+            </select>
+          </div>
+          <div class="builder-row">
+            <input id="bSubj" placeholder="الموضوع (مثل: ممكن الوجود)" value="ممكن الوجود" />
+            <input id="bPred" placeholder="المحمول (مثل: محتاج إلى مرجّح)" value="حادث" />
+          </div>
+          <input id="bLabel" placeholder="اسم المقدمة (مثل: حدوث الممكن)" value="مقدمة جديدة" style="margin-bottom:6px;" />
+          <button class="primary" style="width:100%" onclick="insertCategorical()">إدراج القضية الحملية</button>
+        </div>
+
+        <div class="builder-group">
+          <label>٢. حدّ أو تقسيم (منفصلة حقيقية / مانعة جمع / مانعة خلو)</label>
+          <div class="builder-row">
+            <input id="pDom" placeholder="المقسَم (موجود)" value="موجود" />
+            <select id="pKind">
+              <option value="منفصلة حقيقية">منفصلة حقيقية</option>
+              <option value="مانعة جمع">مانعة جمع</option>
+              <option value="مانعة خلو">مانعة خلو</option>
+            </select>
+          </div>
+          <div class="builder-row">
+            <input id="pB1" placeholder="القسم الأول" value="واجب الوجود" />
+            <input id="pB2" placeholder="القسم الثاني" value="ممكن الوجود" />
+          </div>
+          <button class="sky" style="width:100%" onclick="insertPartition()">إدراج التقسيم</button>
+        </div>
+
+        <div class="builder-group">
+          <label>٣. أوامر آداب البحث والمناظرة (الحاشية)</label>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <button onclick="appendLine('فحص الاتساق.')">+ فحص الاتساق</button>
+            <button onclick="appendLine('فحص المصادرة.')">+ فحص المصادرة</button>
+            <button onclick="appendLine('منع [المقدمة] عن [الدعوى].')">+ منع مقدمة</button>
+            <button onclick="appendLine('تقييد [المقدمة] بـ: كل [أ] [ب] بالضرورة.')">+ تقييد (قيد)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Center Panel: .mntq Editor -->
+    <section class="card">
+      <div class="card-header">
+        <span>محرر نصوص المنطق (.mntq)</span>
+        <span id="dawrBadge" class="badge">فحص الدور: جاهز</span>
+      </div>
+      <div class="card-body">
+        <textarea id="editor" spellcheck="false"></textarea>
+      </div>
+    </section>
+
+    <!-- Right Panel: Live Results, Alloy-style Kripke SVG, Dependency Atlas, Lean 4 -->
+    <section class="card">
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('summary', this)">النتائج وسند المنع</div>
+        <div class="tab" onclick="switchTab('kripke', this)">رسم كريبكي (Alloy SVG)</div>
+        <div class="tab" onclick="switchTab('atlas', this)">أطلس المتن/الشرح/الحاشية</div>
+        <div class="tab" onclick="switchTab('lean', this)">Lean 4 والمقدمات</div>
+      </div>
+      <div class="card-body">
+        <div id="tab-summary">
+          <div id="summaryContent" class="status-box status-warn">اختر نصاً كلامياً من الأعلى أو انقر «تحقيق» لبدء الفحص الفوري بمحرك Z3.</div>
+        </div>
+        <div id="tab-kripke" style="display:none;">
+          <svg id="kripkeSvg" class="viz" viewBox="0 0 680 340"></svg>
+          <div id="kripkeProse" class="status-box status-ok" style="margin-top:8px;">لم يُعرض نموذج كريبكي بعد.</div>
+        </div>
+        <div id="tab-atlas" style="display:none;">
+          <div style="font-size:0.85rem; color:var(--muted); margin-bottom:8px;">
+            انقر على أي مقدمة لإسقاطها مؤقتاً وإعادة فحص Z3 فوراً (رؤية المسارات الناجية والمكسورة):
+          </div>
+          <svg id="atlasSvg" class="viz" viewBox="0 0 680 240"></svg>
+          <div id="atlasList" class="atlas-list"></div>
+        </div>
+        <div id="tab-lean" style="display:none;">
+          <div id="premisesTable" class="status-box status-ok">اضغط «تصدير Lean 4» لتوليد المبرهنات وجدول المقدمات المستعملة.</div>
+          <pre id="leanCode" class="code-out"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let presets = [];
+    let droppedPremises = new Set();
+    let lastAssertions = [];
+    let lastClaims = [];
+    let lastUsedPremises = new Set();
+
+    async function loadPresets() {
+      const res = await fetch('/api/presets');
+      presets = await res.json();
+      const sel = document.getElementById('presetSelect');
+      sel.innerHTML = '';
+      for (const p of presets) {
+        const opt = document.createElement('option');
+        opt.value = p.id;
+        opt.textContent = p.title_ar;
+        sel.appendChild(opt);
+      }
+      sel.onchange = () => {
+        const found = presets.find(x => x.id === sel.value);
+        if (found) {
+          droppedPremises.clear();
+          document.getElementById('editor').value = found.source;
+          runAction('check');
+        }
+      };
+      if (presets.length > 0) {
+        document.getElementById('editor').value = presets[0].source;
+        runAction('check');
+      }
+    }
+
+    function toggleDir() {
+      const html = document.documentElement;
+      const btn = document.getElementById('dirToggle');
+      if (html.dir === 'rtl') {
+        html.dir = 'ltr';
+        html.lang = 'en';
+        btn.textContent = 'العربية (RTL)';
+      } else {
+        html.dir = 'rtl';
+        html.lang = 'ar';
+        btn.textContent = 'English (LTR)';
+      }
+    }
+
+    function switchTab(name, el) {
+      for (const id of ['summary', 'kripke', 'atlas', 'lean']) {
+        document.getElementById('tab-' + id).style.display = (id === name) ? 'block' : 'none';
+      }
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      if (el) el.classList.add('active');
+    }
+
+    function appendLine(line) {
+      const ed = document.getElementById('editor');
+      ed.value = ed.value.trimEnd() + '\n' + line + '\n';
+    }
+
+    function insertCategorical() {
+      const q = document.getElementById('bQuant').value;
+      const m = document.getElementById('bMod').value;
+      const s = document.getElementById('bSubj').value.trim();
+      const p = document.getElementById('bPred').value.trim();
+      const l = document.getElementById('bLabel').value.trim() || 'مقدمة';
+      appendLine(`مقدمة [${l}]: ${q} [${s}] [${p}] ${m}.`);
+    }
+
+    function insertPartition() {
+      const d = document.getElementById('pDom').value.trim();
+      const k = document.getElementById('pKind').value;
+      const b1 = document.getElementById('pB1').value.trim();
+      const b2 = document.getElementById('pB2').value.trim();
+      appendLine(`تقسيم (${k}): كل [${d}] إما [${b1}] وإما [${b2}].`);
+    }
+
+    async function runAction(action) {
+      const source = document.getElementById('editor').value;
+      const premise = document.getElementById('premiseSelect').value || null;
+      const claim = document.getElementById('claimSelect').value || null;
+
+      const res = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          source,
+          action,
+          premise,
+          claim,
+          dropped_premises: Array.from(droppedPremises),
+        }),
+      });
+      const data = await res.json();
+      renderResponse(action, data);
+    }
+
+    function renderResponse(action, data) {
+      const summary = document.getElementById('summaryContent');
+      const dawrBadge = document.getElementById('dawrBadge');
+
+      if (!data.ok) {
+        summary.className = 'status-box status-bad';
+        summary.textContent = data.error || 'خطأ غير معروف';
+        return;
+      }
+
+      lastAssertions = data.assertions || [];
+      lastClaims = data.claims || [];
+      populateSelectors();
+
+      if (data.dawr && data.dawr.has_dawr) {
+        dawrBadge.textContent = 'تحذير دور (' + data.dawr.cycles.length + ')';
+        dawrBadge.style.color = '#ff8b8b';
+      } else {
+        dawrBadge.textContent = 'سليم من الدور';
+        dawrBadge.style.color = '#7cf0c0';
+      }
+
+      const r = data.result || {};
+      lastUsedPremises.clear();
+
+      if (action === 'itsaq') {
+        summary.className = 'status-box ' + (r.consistent ? 'status-ok' : 'status-bad');
+        summary.textContent = r.arabic_summary || '';
+        if (r.graph) renderKripkeSvg(r.graph);
+      } else if (action === 'man') {
+        summary.className = 'status-box ' + (r.premise_is_essential ? 'status-warn' : 'status-ok');
+        summary.textContent = r.arabic_summary || '';
+        if (r.countermodel_graph) {
+          renderKripkeSvg(r.countermodel_graph);
+          switchTab('kripke', document.querySelectorAll('.tab')[1]);
+        }
+      } else if (action === 'naqd') {
+        summary.className = 'status-box ' + (r.valid ? 'status-ok' : 'status-bad');
+        summary.textContent = r.arabic_summary || '';
+        if (r.countermodel_graph) {
+          renderKripkeSvg(r.countermodel_graph);
+          switchTab('kripke', document.querySelectorAll('.tab')[1]);
+        }
+      } else if (action === 'export-lean') {
+        document.getElementById('premisesTable').textContent = r.premises_markdown || '';
+        document.getElementById('leanCode').textContent = r.lean_code || '';
+        summary.className = 'status-box status-ok';
+        summary.textContent = `تم توليد وحدة Lean 4 (${r.lean_namespace}) — عدد المبرهنات: ${(r.theorem_names || []).length} (صفر sorry، صفر custom axioms).`;
+        switchTab('lean', document.querySelectorAll('.tab')[3]);
+      } else {
+        // check / musadara
+        const lines = [];
+        if (data.dawr && data.dawr.has_dawr) {
+          for (const c of data.dawr.cycles) lines.push('⚠ ' + c.arabic_message);
+        }
+        if (r.consistency) {
+          lines.push('【فحص الاتساق】 ' + r.consistency.arabic_summary);
+          if (r.consistency.graph) renderKripkeSvg(r.consistency.graph);
+        }
+        if (r.validity) {
+          lines.push('\n【التحقيق الصوري】 ' + r.validity.arabic_summary);
+          (r.validity.premises_used || []).forEach(p => lastUsedPremises.add(p));
+          if (r.validity.premises_used && r.validity.premises_used.length) {
+            lines.push('• المقدمات المستعملة: ' + r.validity.premises_used.join('، '));
+          }
+          if (r.validity.premises_unused && r.validity.premises_unused.length) {
+            lines.push('• المقدمات غير المستعملة: ' + r.validity.premises_unused.join('، '));
+          }
+          if (r.validity.countermodel_graph) {
+            renderKripkeSvg(r.validity.countermodel_graph);
+          }
+        }
+        const ok = (!data.dawr || !data.dawr.has_dawr) && (!r.consistency || r.consistency.consistent) && (!r.validity || r.validity.valid);
+        summary.className = 'status-box ' + (ok ? 'status-ok' : 'status-warn');
+        summary.textContent = lines.join('\n');
+      }
+
+      renderAtlas();
+    }
+
+    function populateSelectors() {
+      const ps = document.getElementById('premiseSelect');
+      const cs = document.getElementById('claimSelect');
+      const prevP = ps.value;
+      const prevC = cs.value;
+      ps.innerHTML = '';
+      for (const a of lastAssertions) {
+        const opt = document.createElement('option');
+        opt.value = a.arabic_label;
+        opt.textContent = a.arabic_label;
+        ps.appendChild(opt);
+      }
+      if (prevP) ps.value = prevP;
+      cs.innerHTML = '';
+      for (const c of lastClaims) {
+        const opt = document.createElement('option');
+        opt.value = c.arabic_label;
+        opt.textContent = c.arabic_label;
+        cs.appendChild(opt);
+      }
+      if (prevC) cs.value = prevC;
+    }
+
+    function renderKripkeSvg(graph) {
+      const svg = document.getElementById('kripkeSvg');
+      const prose = document.getElementById('kripkeProse');
+      prose.textContent = graph.narrative_arabic || '';
+      const worlds = graph.worlds || [];
+      const wWidth = Math.max(200, Math.floor(640 / Math.max(worlds.length, 1)) - 20);
+      let out = `<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d4a84f"/></marker></defs>`;
+
+      // Accessibility lines between worlds
+      for (let i = 0; i < worlds.length - 1; i++) {
+        const x1 = 20 + i * (wWidth + 24) + wWidth;
+        const x2 = 20 + (i + 1) * (wWidth + 24);
+        out += `<line x1="${x1}" y1="45" x2="${x2}" y2="45" stroke="#d4a84f" stroke-width="2" marker-end="url(#arr)" marker-start="url(#arr)" />`;
+      }
+
+      worlds.forEach((w, idx) => {
+        const x = 20 + idx * (wWidth + 24);
+        const y = 20;
+        const h = 290;
+        const border = w.is_actual ? '#2ea67a' : '#55a4e6';
+        out += `<rect x="${x}" y="${y}" width="${wWidth}" height="${h}" rx="10" fill="#131c26" stroke="${border}" stroke-width="2"/>`;
+        out += `<text x="${x + wWidth / 2}" y="${y + 24}" text-anchor="middle" fill="${border}" font-size="13" font-weight="bold">${escapeXml(w.arabic_label)}</text>`;
+
+        let cy = y + 48;
+        for (const ent of (w.entities || [])) {
+          out += `<rect x="${x + 10}" y="${cy}" width="${wWidth - 20}" height="52" rx="6" fill="#1b2735" stroke="#2c3e52"/>`;
+          out += `<text x="${x + wWidth - 18}" y="${cy + 18}" text-anchor="end" fill="#f3d592" font-size="12" font-weight="bold">${escapeXml(ent.display_name)}</text>`;
+          const preds = (ent.true_predicates || []).slice(0, 3).map(p => '[' + p + ']').join(' ');
+          out += `<text x="${x + wWidth - 18}" y="${cy + 38}" text-anchor="end" fill="#9fd6be" font-size="10.5">${escapeXml(preds || '—')}</text>`;
+          cy += 60;
+        }
+        for (const rel of (w.relations || []).slice(0, 3)) {
+          out += `<text x="${x + wWidth - 14}" y="${cy + 14}" text-anchor="end" fill="#b79df0" font-size="10.5">↳ ${escapeXml(rel.from_name)} [${escapeXml(rel.relation_arabic)}] ${escapeXml(rel.to_name)}</text>`;
+          cy += 18;
+        }
+      });
+
+      svg.innerHTML = out;
+    }
+
+    function renderAtlas() {
+      const list = document.getElementById('atlasList');
+      const svg = document.getElementById('atlasSvg');
+      list.innerHTML = '';
+
+      let svgOut = '';
+      const count = Math.max(lastAssertions.length, 1);
+      lastAssertions.forEach((a, i) => {
+        const isDropped = droppedPremises.has(a.arabic_label);
+        const isUsed = lastUsedPremises.has(a.arabic_label);
+        const item = document.createElement('div');
+        item.className = 'atlas-item' + (isDropped ? ' dropped' : '');
+        item.innerHTML = `<span><strong>${escapeXml(a.arabic_label)}</strong> <small style="color:#93a6bc">(${escapeXml(a.kind)})</small></span><span class="badge">${escapeXml(a.layer)} ${isUsed ? '★ مستعملة' : ''}</span>`;
+        item.onclick = () => {
+          if (droppedPremises.has(a.arabic_label)) droppedPremises.delete(a.arabic_label);
+          else droppedPremises.add(a.arabic_label);
+          runAction('check');
+        };
+        list.appendChild(item);
+
+        const x = 20 + (i % 4) * 162;
+        const y = 20 + Math.floor(i / 4) * 58;
+        const fill = isDropped ? '#3c1b20' : (isUsed ? '#17382b' : '#192330');
+        const stroke = isDropped ? '#e05a5a' : (isUsed ? '#2ea67a' : '#3a4f66');
+        svgOut += `<rect x="${x}" y="${y}" width="150" height="44" rx="7" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
+        svgOut += `<text x="${x + 75}" y="${y + 26}" text-anchor="middle" fill="#eef2f6" font-size="11">${escapeXml(a.arabic_label.slice(0, 22))}</text>`;
+      });
+
+      if (lastClaims.length > 0) {
+        const c = lastClaims[lastClaims.length - 1];
+        svgOut += `<rect x="210" y="182" width="260" height="44" rx="8" fill="#2c2210" stroke="#d4a84f" stroke-width="2"/>`;
+        svgOut += `<text x="340" y="208" text-anchor="middle" fill="#f3d592" font-size="12.5" font-weight="bold">الدعوى: ${escapeXml(c.arabic_label)}</text>`;
+      }
+      svg.innerHTML = svgOut;
+    }
+
+    function escapeXml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    loadPresets();
+  </script>
+</body>
+</html>

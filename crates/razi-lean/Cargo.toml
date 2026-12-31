@@ -1,0 +1,12 @@
+[package]
+name = "razi-lean"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+razi-syntax.workspace = true
+razi-ir.workspace = true
+razi-smt.workspace = true
+serde.workspace = true
+thiserror.workspace = true

@@ -1,0 +1,16 @@
+[package]
+name = "razi-studio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+razi-syntax.workspace = true
+razi-ir.workspace = true
+razi-smt.workspace = true
+razi-lean.workspace = true
+axum.workspace = true
+tokio.workspace = true
+rust-embed.workspace = true
+serde.workspace = true
+serde_json.workspace = true

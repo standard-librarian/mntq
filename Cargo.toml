@@ -1,0 +1,38 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/razi-syntax",
+    "crates/razi-ir",
+    "crates/razi-smt",
+    "crates/razi-lean",
+    "crates/razi-lsp",
+    "crates/razi-studio",
+    "crates/razi-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+authors = ["razi-lean contributors"]
+repository = "https://github.com/medhatmohammed/razi-lean"
+description = "Pure-Rust Post-Classical Arabic Mantiq (.mntq) compiler, Z3 Hashiya countermodel engine, Lean 4 verification kernel, LSP, and RTL Scholar Workbench for 'Ilm al-Kalam"
+
+[workspace.dependencies]
+razi-syntax = { path = "crates/razi-syntax" }
+razi-ir = { path = "crates/razi-ir" }
+razi-smt = { path = "crates/razi-smt" }
+razi-lean = { path = "crates/razi-lean" }
+razi-lsp = { path = "crates/razi-lsp" }
+razi-studio = { path = "crates/razi-studio" }
+
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+miette = { version = "7", features = ["fancy"] }
+indexmap = { version = "2", features = ["serde"] }
+clap = { version = "4", features = ["derive"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-std", "net", "process", "signal"] }
+tower-lsp = "0.20"
+axum = "0.8"
+rust-embed = "8"
