@@ -24,6 +24,8 @@ fn all_benchmarks_pass_dawr_and_consistency_gates() {
         "texts/razi_matalib/shamsiyya_daima_vs_daruriyya.mntq",
         "texts/kalam_non_deception/istihalat_al_kadhib.mntq",
         "texts/kalam_non_deception/musadara_trap.mntq",
+        "texts/falsafa_ibn_sina/matn.mntq",
+        "texts/falsafa_ibn_sina/tahafut_critique.mntq",
     ];
 
     for rel in files {
@@ -72,4 +74,63 @@ fn benchmark_countermodels_and_musadara_auto_discovered() {
     let val_mus = engine.verify_claim(&mus, &mus.claims[0], &[], &[]).unwrap();
     assert!(val_mus.valid);
     assert!(val_mus.musadara_warning.is_some());
+
+    // 5. Falsafa Matn accepted -> 3 Tahafut/Razi flaws exposed via Man + Musadara
+    let fal = load_and_lower_file(&root.join("texts/falsafa_ibn_sina/tahafut_critique.mntq")).unwrap();
+    let man_qidam = engine
+        .run_man(
+            &fal,
+            &normalize_arabic("العلية الموجبة بالذات"),
+            Some(&normalize_arabic("قدم العالم")),
+        )
+        .unwrap();
+    assert!(man_qidam.premise_is_essential);
+    assert!(man_qidam.countermodel.is_some());
+
+    let man_wahid = engine
+        .run_man(
+            &fal,
+            &normalize_arabic("قاعدة الواحد"),
+            Some(&normalize_arabic("انحصار الصدور في الواحد")),
+        )
+        .unwrap();
+    assert!(man_wahid.premise_is_essential);
+    assert!(man_wahid.countermodel.is_some());
+
+    let man_juz = engine
+        .run_man(
+            &fal,
+            &normalize_arabic("تغير العلم بتغير المعلوم"),
+            Some(&normalize_arabic("نفي العلم بالجزئي المتغير")),
+        )
+        .unwrap();
+    assert!(man_juz.premise_is_essential);
+    assert!(
+        man_juz.countermodel.as_ref().unwrap().num_worlds >= 2,
+        "eclipse changing across worlds requires ≥ 2 worlds"
+    );
+}
+
+#[test]
+fn falsafa_fayd_strict_contradiction_caught_by_itsaq() {
+    // Accepting strict Emanation (Fayd) where simplicity is preserved through emanation
+    // AND accepting the observed plural cosmos yields a hidden contradiction caught by `فحص الاتساق`!
+    let src = r#"
+ذات: [العقل الأول].
+ذات: [العالم المتكثر].
+مقدمة [بساطة الصادر الأول]: [العقل الأول] [بسيط] بالضرورة.
+مقدمة [قاعدة الواحد المشددة]: كلما كان الشيء [صادر عن بسيط] كان [بسيط] بالضرورة.
+مقدمة [صدور العالم عن العقل الأول]: [العالم المتكثر] [صادر عن بسيط] بالضرورة.
+مقدمة [تكثر العالم المشاهد]: [العالم المتكثر] [متكثر] بالضرورة.
+مقدمة [تباين البسيط والمتكثر]: لا شيء من [بسيط] [متكثر] بالضرورة.
+"#;
+    let doc = razi_syntax::parse_document("fayd_contradiction.mntq", src).unwrap();
+    let module = razi_ir::lower_single_document("fayd", "fayd_contradiction.mntq", &doc);
+    let engine = SmtEngine::default();
+    let cons = engine.check_consistency(&module, &[], &[]).unwrap();
+    assert!(
+        !cons.consistent,
+        "strict Fayd + observed plurality must fail Consistency Gate!"
+    );
+    assert!(cons.conflicting_premises.len() >= 3);
 }

@@ -140,6 +140,12 @@ async fn presets_handler(State(state): State<Arc<StudioState>>) -> Json<Vec<Pres
             "texts/razi_matalib/shamsiyya_daima_vs_daruriyya.mntq",
         ),
         (
+            "falsafa_matn",
+            "متن الفلاسفة (ابن سينا: الإشارات والشفاء) — العلية الموجبة وقاعدة الواحد والعلم بالجزئيات",
+            "Falsafa Matn (Ibn Sina): Eternity, Ex Uno, Particulars",
+            "texts/falsafa_ibn_sina/matn.mntq",
+        ),
+        (
             "kalam_kadhib",
             "الكلام الأزلي واستحالة الكذب — سند المنع من عالمين",
             "Eternal Kalam & Non-Deception (2-World Countermodel)",
