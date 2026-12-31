@@ -44,7 +44,8 @@ razi-lean/
     ├── sanusi_umm_al_barahin/ # Imam al-Sanusi's verbatim Umm al-Barahin + Sharh + Hashiyat al-Dasuqi/al-Bajuri
     ├── razi_matalib/          # Fakhr al-Din al-Razi (al-Matalib al-'Aliya) & al-Katibi (al-Shamsiyya)
     ├── kalam_non_deception/   # al-Iji (al-Mawaqif) & al-Taftazani: Eternal Kalam & Istihalat al-Kadhib
-    └── falsafa_ibn_sina/      # Ibn Sina (al-Shifa' / al-Isharat) & Imam al-Ghazali (Tahafut al-Falasifa)
+    ├── falsafa_ibn_sina/      # Ibn Sina (al-Shifa' / al-Isharat) & Imam al-Ghazali (Tahafut al-Falasifa)
+    └── ghazali_iqtisad/       # Imam al-Ghazali (al-Iqtisad fi al-I'tiqad Qutb 1): raw gaps & minimal repairs
 ```
 
 ---
@@ -100,6 +101,9 @@ cargo run --bin razi -- lsp
    - `musadara_trap.mntq`: `فحص المصادرة` catches a disguised single-premise conclusion restatement (`تحذير مصادرة`).
 4. ***Falsafa* (Ibn Sina: *al-Shifa'* & *al-Isharat*) vs. *Tahafut al-Falasifa* (Imam al-Ghazali)** (`texts/falsafa_ibn_sina/`):
    - `matn.mntq` & `tahafut_critique.mntq`: accepts the Avicennan *matn* premises and applies Ghazali's *Tahafut* Mas'alas 1, 3, and 13 (`منع` + `فحص المصادرة`).
+5. ***al-Iqtisad fi al-I'tiqad* (Imam al-Ghazali, Qutb 1, Da'was 1-4)** (`texts/ghazali_iqtisad/`):
+   - `raw_gaps.mntq`: literal encoding of Ghazali's stated premises without *sharh* bridges; `نقض` automatically exposes 4 skipped steps (self-causation, intermediary cause, 2-world modal persistence gap in Da'wa 3, and its 2-world cascade onto Da'wa 4).
+   - `sharh_repairs.mntq`: adds only the minimal suppressed premises (`لا انعكاس السببية` and `ما ثبت قدمه استحال عدمه`) and proves their necessity via `منع` in Z3 and Lean 4.
 
 ---
 

@@ -26,6 +26,8 @@ fn all_benchmarks_pass_dawr_and_consistency_gates() {
         "texts/kalam_non_deception/musadara_trap.mntq",
         "texts/falsafa_ibn_sina/matn.mntq",
         "texts/falsafa_ibn_sina/tahafut_critique.mntq",
+        "texts/ghazali_iqtisad/raw_gaps.mntq",
+        "texts/ghazali_iqtisad/sharh_repairs.mntq",
     ];
 
     for rel in files {
@@ -144,6 +146,33 @@ fn benchmark_countermodels_and_musadara_auto_discovered() {
         .unwrap();
     assert!(man_tamanu.premise_is_essential);
     assert!(man_tamanu.countermodel.is_some());
+
+    // 7. Imam al-Ghazali al-Iqtisad fi al-I'tiqad (Qutb 1, Da'was 1-4):
+    //    Raw literal formalization exposes 4 countermodels via Naqd (incl. 2-world persistence cascade on Da'wa 3 & 4),
+    //    and sharh_repairs closes them with minimal suppressed premises proven essential via Man.
+    let iqtisad_raw = load_and_lower_file(&root.join("texts/ghazali_iqtisad/raw_gaps.mntq")).unwrap();
+    let naqd_d3 = engine
+        .run_naqd(&iqtisad_raw, Some(&normalize_arabic("الدعوى ٣: استحالة عدم القديم")))
+        .unwrap();
+    assert!(!naqd_d3.valid);
+    assert!(naqd_d3.countermodel.as_ref().unwrap().num_worlds >= 2);
+
+    let naqd_d4 = engine
+        .run_naqd(&iqtisad_raw, Some(&normalize_arabic("الدعوى ٤: تنزه القديم عن التحيز")))
+        .unwrap();
+    assert!(!naqd_d4.valid);
+    assert!(naqd_d4.countermodel.as_ref().unwrap().num_worlds >= 2);
+
+    let iqtisad_rep = load_and_lower_file(&root.join("texts/ghazali_iqtisad/sharh_repairs.mntq")).unwrap();
+    let man_baqa = engine
+        .run_man(
+            &iqtisad_rep,
+            &normalize_arabic("ما ثبت قدمه استحال عدمه"),
+            Some(&normalize_arabic("الدعوى ٤: تنزه القديم عن التحيز")),
+        )
+        .unwrap();
+    assert!(man_baqa.premise_is_essential);
+    assert!(man_baqa.countermodel.as_ref().unwrap().num_worlds >= 2);
 }
 
 #[test]
