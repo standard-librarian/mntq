@@ -1,11 +1,11 @@
 # `razi-lean`
 
-**A 100% Pure-Rust Post-Classical Arabic *Mantiq* (`.mntq`) Compiler, `Z3` *Hashiya* Countermodel Engine, Lean 4 Verification Kernel, LSP, and RTL Scholar Workbench for *'Ilm al-Kalam*.**
+**A 100% Pure-Rust Post-Classical Arabic *Mantiq* (`.mntq`) Compiler, `Z3` / `cvc5` *Hashiya* Countermodel Engine, Lean 4 Verification Kernel, LSP, and RTL Scholar Workbench for *'Ilm al-Kalam*.**
 
 - **Zero Python anywhere in the repository** — 100% Pure Rust (Edition 2024 Cargo workspace) + Lean 4 (`Mathlib`, zero-warning `module` system) + **`Z3` and live-verified `cvc5`** via clean SMT-LIB2 stdio (`--solver z3` / `--solver cvc5`).
 - **Parameterized Bimodal Kripke Semantics** — Supports explicit alethic frames (`إطار: K | T | K4 | S4 | S5`) AND a distinct temporal/state accessibility relation (`temp`) for Avicennan *Da'ima* (`دائماً`), plus kernel-verified separation proofs (`دائماً ⊬ بالضرورة`, `K ⊬ T`).
 - **Multi-Round Skolem & Relational Automation (`Razi.Tactic`)** — Built-in Lean 4 `razi_saturate` + `razi_close_exists` metaprogramming tactic discharging multi-step existential Skolem chains and relational *Qiyas al-Musawah* (transitivity) proofs automatically.
-- **Classical Arabic First** — Scholars write authentic *al-Shamsiyya* / Fakhr al-Din al-Razi Arabic logic (`.mntq`) without ever typing Western quantifier/function notation (`∀ x y w`, `P(x)`).
+- **Classical Arabic First** — Scholars write authentic *al-Shamsiyya* / Fakhr al-Din al-Razi Arabic logic (`.mntq`) directly anchored in verbatim classical *matns*, without ever typing Western quantifier/function notation (`∀ x y w`, `P(x)`).
 - **Arabic Guide:** See [README_AR.md](README_AR.md) for the classical Arabic handbook (in the style of Fakhr al-Din al-Razi).
 
 ---
@@ -13,9 +13,9 @@
 ## Epistemic Charter (Enforced in Code & CI)
 
 1. **Formal Validity ≠ Truth of Premises:** `razi-lean` verifies *logical validity*, *premise consistency*, *circularity (dawr)*, *redundancy / begging-the-question (musadara)*, and *finite Kripke countermodels (sanad al-man')*. It **never** claims Lean 4 proves metaphysical or theological premises unconditionally.
-2. **Kernel Axioms vs. Philosophical Premises:** No theorem is labeled `"0 axioms"` or `"unconditional"` when it depends on explicit *Kalam* hypotheses. Every exported module generates a **Premises Used (`المقدمات المستعملة`)** audit table separating Lean 4 kernel axioms (`propext`, `Classical.choice`, `Quot.sound`) from explicit *Kalam* premise hypotheses.
+2. **Kernel Axioms vs. Philosophical Premises:** No theorem is labeled `"0 axioms"` or `"unconditional"` when it depends on explicit *Kalam* hypotheses. Every exported module generates a **Premises Used (`المقدمات المستعملة`)** audit table ([lean/PREMISES_AUDIT.md](lean/PREMISES_AUDIT.md)) separating Lean 4 kernel axioms (`propext`, `Classical.choice`, `Quot.sound`) from explicit *Kalam* premise hypotheses and verbatim `النص الأصلي` quotes.
 3. **Mandatory Consistency Gate (`فحص الاتساق`):** Every *Matn / Sharh / Hashiya* premise bundle must pass an automated finite consistency check (`|World| ∈ 1..3`, `|Entity| ∈ 1..6`) and emit a kernel-verified Lean 4 consistency model theorem (`premises_consistent`) proving the premises are non-vacuous and non-contradictory.
-4. **Mandatory Countermodel Gate (`سند المنع`):** Every contested *hashiya* premise is paired with an automated finite countermodel synthesized by `Z3` and verified in Lean 4 proving what breaks when that premise is withheld.
+4. **Mandatory Countermodel Gate (`سند المنع`):** Every contested *hashiya* premise is paired with an automated finite countermodel synthesized by `Z3` / `cvc5` and verified in Lean 4 proving what breaks when that premise is withheld.
 5. **Zero `sorry`, Zero Custom Global `axiom`s:** `razi verify-all` checks all `.mntq` benchmarks, exports compiling Lean 4 modules, runs `cd lean && lake build`, and audits `#print axioms`, failing on any `sorry` or custom axiom.
 
 ---
@@ -36,13 +36,16 @@ razi-lean/
 ├── lean/
 │   ├── lakefile.toml
 │   ├── lean-toolchain
+│   ├── PREMISES_AUDIT.md      # Auto-generated verbatim النص الأصلي + Premises Used tables
 │   └── Razi/
-│       ├── Core.lean          # Verified Shamsiyya/Razi modal, syllogistic, Khulf, Sabr & Musawah kernel
+│       ├── Core.lean          # Verified bimodal Shamsiyya/Razi Kripke & syllogistic kernel (0 sorry)
+│       ├── Tactic.lean        # Lean 4 TacticM multi-round Skolem + Qiyas al-Musawah engine
 │       └── Texts/             # Generated compiling Matn/Sharh/Hashiya + Consistency & Countermodels
 └── texts/
-    ├── sanusi_umm_al_barahin/ # Imam al-Sanusi's Umm al-Barahin + Sharh + Hashiyat al-Dasuqi/al-Bajuri
-    ├── razi_matalib/          # Fakhr al-Din al-Razi's al-Matalib al-'Aliya gap-discovery suite
-    └── kalam_non_deception/   # Eternal Kalam & Istihalat al-Kadhib (2-world lie countermodel + Musadara trap)
+    ├── sanusi_umm_al_barahin/ # Imam al-Sanusi's verbatim Umm al-Barahin + Sharh + Hashiyat al-Dasuqi/al-Bajuri
+    ├── razi_matalib/          # Fakhr al-Din al-Razi (al-Matalib al-'Aliya) & al-Katibi (al-Shamsiyya)
+    ├── kalam_non_deception/   # al-Iji (al-Mawaqif) & al-Taftazani: Eternal Kalam & Istihalat al-Kadhib
+    └── falsafa_ibn_sina/      # Ibn Sina (al-Shifa' / al-Isharat) & Imam al-Ghazali (Tahafut al-Falasifa)
 ```
 
 ---
@@ -58,6 +61,9 @@ cargo run --bin razi -- verify-all
 
 # Verify a single text (Dawr + Consistency + Validity + Musadara + Hashiya directives)
 cargo run --bin razi -- check texts/sanusi_umm_al_barahin/hashiya.mntq
+
+# Cross-verify any command with cvc5
+cargo run --bin razi -- --solver cvc5 man texts/sanusi_umm_al_barahin/hashiya.mntq --premise "تعدد الواجب يقتضي إمكان التمانع" --claim "الوحدانية"
 
 # Drop a contested premise and synthesize a classical Arabic countermodel (سند المنع)
 cargo run --bin razi -- man texts/kalam_non_deception/istihalat_al_kadhib.mntq --premise "شمول الكلام للعلم"
@@ -83,15 +89,223 @@ cargo run --bin razi -- lsp
 
 ---
 
-## Classical *Kalam* Benchmarks Included
+## Classical *Kalam*, *Mantiq*, & *Falsafa* Benchmarks Included
 
 1. ***Umm al-Barahin* (Imam al-Sanusi) + *Sharh* + *Hashiyat al-Dasuqi / al-Bajuri*** (`texts/sanusi_umm_al_barahin/`):
-   - Multi-file `matn.mntq` → `sharh.mntq` → `hashiya.mntq` covering the 3 *Ahkam 'Aqliyya*, *Imkan*, Simplicity (*نفي التركيب*), Omnipotence, Uniqueness (*Burhan al-Tamanu'*), and Prophethood, plus 3 real *hashiya* objections (`منع`) with `Z3`-discovered countermodels and `تقييد` repairs verified in Lean 4.
-2. ***al-Matalib al-'Aliya* (Fakhr al-Din al-Razi) Gap-Discovery Suite** (`texts/razi_matalib/`):
-   - Totality of Contingents (`totality_of_contingents.mntq`) + `منع` on the Hume–Edwards composition premise.
-   - Arbitrary Cosmic Dimension → Free Specifier (`cosmic_dimension_mukhassis.mntq`) + `منع` on blind necessitating cause.
-   - Bare Identity (`A = A`) vs. *Tarjih bila Murajjih* (`bare_identity_vs_tarjih.mntq`) where `نقض` automatically synthesizes a 2-world brute-contingent countermodel.
-3. **Eternal *Kalam* & *Istihalat al-Kadhib* Stress Test** (`texts/kalam_non_deception/`):
-   - Pure Ash'ari *Hasr al-Ta'alluqat* framing (zero *husn wa qubh 'aqli*).
-   - `istihalat_al_kadhib.mntq`: dropping `شمول الكلام للعلم` automatically synthesizes a **2-world lie-relation countermodel** where Necessity, Omniscience, and Non-Contradiction all hold while Eternal *Kalam* affirms a falsehood in world 2.
+   - Verbatim *matn* proofs (*Ahkam 'Aqliyya*, *Huduth al-A'rad* → *Mulazim al-Hadith Hadith* → *Muhdith*, *Qidam*, *Mukhalafa*, *Qiyam bi-Nafsihi*, *Wahdaniyya*, *Sifat al-Ma'ani*, *Sidq al-Rusul*) plus 4 real *hashiya* objections (`منع`) with `Z3`/`cvc5`-discovered countermodels (including a 2-entity *Dawr* cycle and a 2-deity *Tawafuq* model) and 4 `تقييد` repairs verified in Lean 4.
+2. ***al-Matalib al-'Aliya* (Fakhr al-Din al-Razi) & *al-Risala al-Shamsiyya* (al-Katibi)** (`texts/razi_matalib/`):
+   - `totality_of_contingents.mntq` — *Majmu' al-Mumkinat* + `منع` on the Hume–Edwards composition premise.
+   - `cosmic_dimension_mukhassis.mntq` — *Ikhtisas al-'Alam bi-Hayyiz* & *al-Fa'il al-Mukhtar vs. al-'Illa al-Mujiba*.
+   - `bare_identity_vs_tarjih.mntq` — Bare Identity (`A = A`) vs. *Tarjih bila Murajjih* (`نقض` auto-discovers 2-world brute-contingent countermodel).
+   - `qiyas_al_musawah_chain.mntq` — Al-Katibi's *Qiyas al-Musawah* & necessity of the *muqaddima ghariba* (transitivity).
+   - `shamsiyya_daima_vs_daruriyya.mntq` — Al-Katibi's *Daruriyya* vs. *Da'ima* in bimodal frame `S4` (`□P ⊢ دائماً P`, `دائماً P ⊬ □P`).
+3. **Eternal *Kalam* & *Istihalat al-Kadhib* (al-Iji *al-Mawaqif* / al-Taftazani)** (`texts/kalam_non_deception/`):
+   - `istihalat_al_kadhib.mntq`: dropping `شمول الكلام للعلم` synthesizes a **2-world lie-relation countermodel** under Necessity, Omniscience, and Non-Contradiction (zero *husn wa qubh 'aqli*).
    - `musadara_trap.mntq`: `فحص المصادرة` catches a disguised single-premise conclusion restatement (`تحذير مصادرة`).
+4. ***Falsafa* (Ibn Sina: *al-Shifa'* & *al-Isharat*) vs. *Tahafut al-Falasifa* (Imam al-Ghazali)** (`texts/falsafa_ibn_sina/`):
+   - `matn.mntq` & `tahafut_critique.mntq`: accepts the Avicennan *matn* premises and applies Ghazali's *Tahafut* Mas'alas 1, 3, and 13 (`منع` + `فحص المصادرة`).
+
+---
+
+## Verbatim *Matn* Examples (RTL `.mntq`)
+
+### 1. Imam al-Sanusi — *Umm al-Barahin* ([texts/sanusi_umm_al_barahin/matn.mntq](texts/sanusi_umm_al_barahin/matn.mntq))
+
+<pre dir="rtl"><code dir="rtl">كتاب: أم البراهين (العقيدة الصغرى)
+المصنف: الإمام أبو عبد الله محمد بن يوسف السنوسي التلمساني (ت ٨٩٥ هـ)
+متن: أم البراهين (النص الحرفي الأصلي)
+النص الأصلي: «اعلم أن الحكم العقلي ينحصر في ثلاثة أقسام: الوجوب، والاستحالة، والجواز؛ فالواجب: ما لا يتصور في العقل عدمه، والمستحيل: ما لا يتصور في العقل وجوده، والجائز: ما يصح في العقل وجوده وعدمه. [متن أم البراهين — المقدمة]»
+النص الأصلي: «أما برهان وجوده تعالى فحدوث العالم؛ لأنه لو لم يكن له محدث بل حدث بنفسه لزم أن يكون أحد الأمرين المتساويين مساوياً لصاحبه راجحاً عليه بلا سبب وهو محال. ودليل حدوث العالم ملازمته للأعراض الحادثة من حركة أو سكون أو غيرهما، وملازم الحادث حادث. ودليل حدوث الأعراض مشاهدة تغيرها من عدم إلى وجود ومن وجود إلى عدم. [متن أم البراهين — برهان الوجود]»
+النص الأصلي: «وأما برهان وجوب القدم له تعالى: فلأنه لو لم يكن قديماً لكان حادثاً، فيفتقر إلى محدث، فيلزم الدور أو التسلسل. [متن أم البراهين — برهان القدم]»
+النص الأصلي: «وأما برهان وجوب مخالفته تعالى للحوادث: فلأنه لو ماثل شيئاً منها لكان حادثاً مثلها، وذلك محال لما عرفت قبل من وجوب قدمه تعالى وبقائه. [متن أم البراهين — برهان المخالفة للحوادث]»
+النص الأصلي: «وأما برهان وجوب قيامه تعالى بنفسه: فلأنه تعالى لو احتاج إلى محل لكان صفةً، والصفة لا تتصف بصفات المعاني ولا المعنوية، ومولانا جل وعز يجب اتصافه بهما فليس بصفة. ولو احتاج إلى مخصّص لكان حادثاً، كيف! وقد قام البرهان على وجوب قدمه تعالى وبقائه. [متن أم البراهين — برهان القيام بالنفس]»
+النص الأصلي: «وأما برهان وجوب الوحدانية له تعالى: فلأنه لو لم يكن واحداً لزم أن لا يوجد شيء من العالم للزوم عجزه حينئذ. [متن أم البراهين — برهان الوحدانية]»
+النص الأصلي: «أما برهان وجوب صدقهم عليهم الصلاة والسلام: فلأنهم لو لم يصدقوا للزم الكذب في خبره تعالى، لتصديقه تعالى لهم بالمعجزة النازلة منزلة قوله تعالى: صدق عبدي في كل ما يبلغ عني. [متن أم البراهين — برهان صدق الرسل]»
+
+// ١. الأحكام العقلية وبرهان وجوده تعالى (برهان الحدوث الحرفي عند السنوسي)
+مسألة [الأحكام العقلية وبرهان الوجود والحدوث]:
+ذات: [العالم] من [موجود].
+ذات: [الحركة والسكون] من [عرض].
+ذات: [الرسول] من [موجود].
+
+مقدمة [حصر القسمة العقلية]: تقسيم (منفصلة حقيقية): كل [موجود] إما [واجب الوجود] وإما [ممكن الوجود].
+مقدمة [انتفاء المستحيل]: لا يوجد [مستحيل الوجود] بالضرورة.
+مقدمة [تغير الأعراض المشاهد]: [الحركة والسكون] [متغير من عدم إلى وجود] بالضرورة.
+مقدمة [المتغير حادث]: كلما كان الشيء [متغير من عدم إلى وجود] كان [حادث] بالضرورة.
+مقدمة [ملازمة العالم للأعراض]: [العالم] [ملازم لـ] [الحركة والسكون] بالضرورة.
+مقدمة [ملازم الحادث حادث]: كلما كان الشيء ([ملازم لـ] بعض [حادث]) كان [حادث] بالضرورة.
+
+دعوى [حدوث العالم]: [العالم] [حادث] بالضرورة.
+
+مقدمة [افتقار الحادث إلى محدث]: كل [حادث] [مفتقر إلى] بعض [محدث] مغاير له بالضرورة.
+قاعدة علاقة [لا انعكاس الافتقار] (لا انعكاس): [مفتقر إلى].
+
+دعوى [إثبات المحدث]: يوجد [محدث] بالضرورة.
+
+// ٢. برهان وجوب القدم له تعالى
+مسألة [برهان وجوب القدم]:
+مقدمة [قسمة القديم والحادث]: تقسيم (منفصلة حقيقية): كل [محدث] إما [قديم] وإما [حادث].
+مقدمة [امتناع الدور والتسلسل]: كل [محدث] ليس [حادث] بالضرورة.
+مقدمة [القديم المحدث واجب الوجود]: كلما كان الشيء ([محدث] و[قديم]) كان [واجب الوجود] بالضرورة.
+
+دعوى [قدم المحدث ووجوبه]: يوجد [واجب الوجود] بالضرورة.
+
+// ٣. برهان وجوب مخالفته تعالى للحوادث وبرهان قيامه بنفسه
+مسألة [برهان المخالفة للحوادث والقيام بالنفس]:
+مقدمة [مماثلة الحادث توجب الحدوث]: كلما كان الشيء [مماثل للحوادث] كان [حادث] بالضرورة.
+مقدمة [تباين الواجب والحادث]: لا شيء من [واجب الوجود] [حادث] بالضرورة.
+
+دعوى [مخالفة الواجب للحوادث]: لا شيء من [واجب الوجود] [مماثل للحوادث] بالضرورة.
+
+مقدمة [المحتاج إلى محل صفة]: كلما كان الشيء [محتاج إلى محل] كان [صفة] بالضرورة.
+مقدمة [الصفة لا تتصف بصفات المعاني]: لا شيء من [صفة] [متصف بصفات المعاني] بالضرورة.
+مقدمة [اتصاف الواجب بصفات المعاني]: كل [واجب الوجود] [متصف بصفات المعاني] بالضرورة.
+
+دعوى [قيام الواجب بنفسه]: لا شيء من [واجب الوجود] [محتاج إلى محل] بالضرورة.
+
+// ٤. برهان وجوب الوحدانية له تعالى (التمانع)
+مسألة [برهان وجوب الوحدانية]:
+مقدمة [وجود العالم المشاهد]: [العالم] [موجود بالفعل] بالضرورة.
+مقدمة [تعدد الواجب يقتضي إمكان التمانع]: إذا (ليس (ينحصر [واجب الوجود] في واحد بالضرورة)) لزم (يوجد [تمانع الإرادتين] بالإمكان العام) بالضرورة.
+مقدمة [التمانع يوجب العجز وعدم العالم]: إذا (يوجد [تمانع الإرادتين] بالإمكان العام) لزم (لا يوجد [موجود بالفعل] بالضرورة) بالضرورة.
+
+دعوى [الوحدانية]: ينحصر [واجب الوجود] في واحد بالضرورة.
+
+// ٥. برهان وجوب الصدق للرسل
+مسألة [برهان صدق الرسل]:
+مقدمة [تأييد الرسول بالمعجزة]: [الرسول] [مؤيد بالمعجزة] بالضرورة.
+مقدمة [المعجزة تصديق إلهي]: كلما كان الشيء [مؤيد بالمعجزة] كان [مصدق بخبر الواجب] بالضرورة.
+مقدمة [استحالة الكذب في خبره تعالى]: كل [مصدق بخبر الواجب] [صادق في التبليغ] بالضرورة.
+
+دعوى [صدق الرسول]: [الرسول] [صادق في التبليغ] بالضرورة.
+
+فحص الاتساق.
+تحقيق [حدوث العالم].
+تحقيق [إثبات المحدث].
+تحقيق [قدم المحدث ووجوبه].
+تحقيق [مخالفة الواجب للحوادث].
+تحقيق [قيام الواجب بنفسه].
+تحقيق [الوحدانية].
+تحقيق [صدق الرسول].</code></pre>
+
+---
+
+### 2. Fakhr al-Din al-Razi (*al-Matalib al-'Aliya*) & al-Katibi (*al-Risala al-Shamsiyya*) (`texts/razi_matalib/`)
+
+#### 2.1 Totality of Contingents & Hume–Edwards Gap ([totality_of_contingents.mntq](texts/razi_matalib/totality_of_contingents.mntq))
+
+<pre dir="rtl"><code dir="rtl">كتاب: المطالب العالية من العلم الإلهي (الجزء الأول — إثبات الواجب وإبطال التسلسل)
+المصنف: الإمام فخر الدين محمد بن عمر الرازي (ت ٦٠٦ هـ)
+متن: برهان إمكان جملة الممكنات والمنع على مبدأ التركيب
+النص الأصلي: «لو تسلسلت الأسباب والمسببات إلى غير النهاية، لكانت تلك الجملة (من حيث إنها جملة) ممكنة، ولكان كل واحد من آحاد تلك الجملة أيضاً ممكناً... فلهذه الجملة سبب مغاير لها من حيث إنها تلك الجملة، ومغاير لكل واحد من آحاد تلك الجملة، وكل ما كان مغايراً لجملة الممكنات... فهو ليس بممكن، وكل موجود ليس ممكناً، فهو واجب لذاته. [المطالب العالية من العلم الإلهي — الإمام فخر الدين الرازي، ج١]»
+
+مسألة [برهان جملة الممكنات وكشف ثغرة مبدأ التركيب]:
+ذات: [جملة الممكنات] من [موجود].
+ذات: [آحاد الجملة] من [موجود].
+
+مقدمة [حصر القسمة]: تقسيم (منفصلة حقيقية): كل [موجود] إما [واجب الوجود] وإما [ممكن الوجود].
+مقدمة [إمكان الآحاد]: [آحاد الجملة] [ممكن الوجود] بالضرورة.
+مقدمة [تركب الجملة من ممكنات]: [جملة الممكنات] [مركب من ممكنات] بالضرورة.
+مقدمة [مبدأ التركيب]: كلما كان الشيء [مركب من ممكنات] كان [ممكن الوجود] بالضرورة.
+مقدمة [افتقار الجملة لسبب مغاير]: كلما كان الشيء ([ممكن الوجود] و[مركب من ممكنات]) كان [محتاج إلى] بعض [مغاير لجملة الممكنات] بالضرورة.
+مقدمة [المغاير للجملة ليس ممكنا]: كل [مغاير لجملة الممكنات] [واجب الوجود] بالضرورة.
+
+دعوى [وجود سبب واجب مغاير للجملة]: يوجد [مغاير لجملة الممكنات] بالضرورة.
+
+فحص الاتساق.
+تحقيق [وجود سبب واجب مغاير للجملة].
+فحص المصادرة على [وجود سبب واجب مغاير للجملة].
+منع [مبدأ التركيب] عن [وجود سبب واجب مغاير للجملة].
+تقييد [مبدأ التركيب] عن [وجود سبب واجب مغاير للجملة] بـ: كل [مركب من ممكنات] [ممكن الوجود] بالضرورة.</code></pre>
+
+#### 2.2 Cosmic Specification → Free Specifier (*Mukhassis*) ([cosmic_dimension_mukhassis.mntq](texts/razi_matalib/cosmic_dimension_mukhassis.mntq))
+
+<pre dir="rtl"><code dir="rtl">كتاب: المطالب العالية من العلم الإلهي (ج١ وج٤ — دليل التخصيص بالحيز والمقدار والفرق بين الفاعل المختار والعلة الموجبة)
+المصنف: الإمام فخر الدين محمد بن عمر الرازي (ت ٦٠٦ هـ)
+متن: اختصاص كرة العالم بحيز معين وإثبات الفاعل المختار
+النص الأصلي: «الثاني عشر: ثبت بالدليل وجود خلاء لا نهاية له، خارج العالم، فوقوع كرة العالم في الجزء المعين من ذلك الخلاء، دون سائر الأجزاء من الجائزات... لو كانت الحركتان متساويتين بالنسبة إلى ذلك الفلك المعين، لكان اختصاصه بتلك الحركة المعينة دون سائر الحركات رجحاناً لأحد طرفي الممكن لا لمرجح، وهو محال. [المطالب العالية — فخر الدين الرازي، ج١]»
+النص الأصلي: «واعلم أن المؤثر على قسمين: أحدهما: الفاعل المختار. والثاني: العلة الموجبة. إذا ثبت هذا فنقول: إن الفلاسفة والمتكلمين اتفقوا على أن إسناد الأثر القديم إلى الفاعل المختار محال، واتفقوا على أن إسناد الأثر القديم إلى العلة القديمة غير ممتنع. [المطالب العالية — فخر الدين الرازي، ج٤]»
+
+مسألة [تخصيص حيز العالم ومقداره بالمخصّص المختار]:
+ذات: [اختصاص كرة العالم].
+
+مقدمة [جواز الاختصاص بالإمكان الخاص]: [اختصاص كرة العالم] [ممكن التفاوت] بالإمكان الخاص.
+مقدمة [وقوع الاختصاص بالفعل]: [اختصاص كرة العالم] [متحقق بجزء معين] بالفعل.
+مقدمة [افتقار الاختصاص إلى مؤثر]: كلما كان الشيء [متحقق بجزء معين] كان [له مؤثر مخصّص] بالفعل.
+مقدمة [حصر المؤثر في قسمين]: تقسيم (منفصلة حقيقية): كل [له مؤثر مخصّص] إما [معلول لعلة موجبة] وإما [مخصّص بفاعل مختار].
+مقدمة [بطلان العلة الموجبة]: لا شيء من [ممكن التفاوت] [معلول لعلة موجبة] بالفعل.
+مقدمة [معلومية جواز التفاوت بالفعل]: [اختصاص كرة العالم] [ممكن التفاوت] بالفعل.
+مقدمة [ثبوت الفاعل المختار]: كلما كان الشيء [مخصّص بفاعل مختار] كان [دال على فاعل مختار] بالفعل.
+
+دعوى [إثبات المخصّص المختار]: يوجد [دال على فاعل مختار] بالفعل.
+
+فحص الاتساق.
+تحقيق [إثبات المخصّص المختار].
+فحص المصادرة على [إثبات المخصّص المختار].
+منع [بطلان العلة الموجبة] عن [إثبات المخصّص المختار].
+تقييد [بطلان العلة الموجبة] عن [إثبات المخصّص المختار] بـ: كلما كان الشيء ([ممكن التفاوت] و[متحقق بجزء معين]) كان ليس [معلول لعلة موجبة] بالفعل.</code></pre>
+
+#### 2.3 Bare Identity (`A = A`) vs. *Tarjih bila Murajjih* ([bare_identity_vs_tarjih.mntq](texts/razi_matalib/bare_identity_vs_tarjih.mntq))
+
+<pre dir="rtl"><code dir="rtl">كتاب: المطالب العالية من العلم الإلهي (ج١ — إبطال الترجيح بلا مرجّح)
+المصنف: الإمام فخر الدين محمد بن عمر الرازي (ت ٦٠٦ هـ)
+متن: الهوية المجردة (أ = أ) مقابل مبدأ امتناع الترجيح بلا مرجّح
+النص الأصلي: «أما القسم الأول: وهو أن يقال: استوى الطرفان واعتدل الجانبان من غير رجحان: فهذا باطل لوجوه: الأول: إنه يقتضي رجحان أحد طرفي الممكن على الآخر، لا لمرجح وإن جاز ذلك، فلم لا يجوز رجحان وجود العالم على عدمه لا لمرجح؟ والثاني: وهو أن الإيجاد ترجيح لجانب الوجود، وحصول الترجيح حال حصول الاستواء: محال. [المطالب العالية من العلم الإلهي — فخر الدين الرازي، ج١]»
+
+مسألة [اختبار الكفاية المنطقية للهوية المجردة بدون مبدأ الترجيح]:
+ذات: [العالم].
+
+مقدمة [قانون الهوية]: [العالم] مطابق لـ [العالم] بالضرورة.
+مقدمة [عدم التناقض]: لا شيء من [موجود] ([موجود] وليس [موجود]) بالضرورة.
+مقدمة [إمكان العالم الخاص]: [العالم] [موجود] بالإمكان الخاص.
+مقدمة [تحقق العالم بالفعل]: [العالم] [موجود] بالفعل.
+
+دعوى [وجود مرجح للعالم]: [العالم] [محتاج إلى] بعض [مرجّح] بالفعل.
+
+فحص الاتساق.
+نقض [وجود مرجح للعالم].</code></pre>
+
+#### 2.4 *Qiyas al-Musawah* & *al-Daruriyya vs. al-Da'ima* ([qiyas_al_musawah_chain.mntq](texts/razi_matalib/qiyas_al_musawah_chain.mntq), [shamsiyya_daima_vs_daruriyya.mntq](texts/razi_matalib/shamsiyya_daima_vs_daruriyya.mntq))
+
+<pre dir="rtl"><code dir="rtl">كتاب: الرسالة الشمسية في القواعد المنطقية والمطالب العالية — قياس المساواة
+المصنف: نجم الدين علي بن عمر الكاتبي القزويني (ت ٦٧٥ هـ) والإمام فخر الدين الرازي
+متن: قياس المساواة والمقدمة الغريبة في تعدّي نسبة الاحتياج
+النص الأصلي: «وما يلزم لا لذاته - بل بواسطة مقدمة غريبة - كما في قياس المساواة، وهو ما يتركب من قضيتين متعلق محمول أولاهما يكون موضوع الأخرى، كقولنا: (أ) مساوٍ لـ (ب) و(ب) مساوٍ لـ (ج)، فإنهما يستلزمان أن (أ) مساوٍ لـ (ج)، لكن لا لذاتهما، بل بواسطة مقدمة غريبة، وهي: إن كل مساوٍ للمساوي لشيء مساوٍ له. [الرسالة الشمسية — نجم الدين الكاتبي القزويني، المقالة الثالثة: في القياس]»
+
+مسألة [قياس المساواة العلائقي في الاحتياج وكشف ضرورة المقدمة الغريبة]:
+ذات: [العالم].
+
+مقدمة [كون العالم معلولا]: [العالم] [معلول أول] بالضرورة.
+مقدمة [افتقار المعلول للوسيط]: كل [معلول أول] [محتاج إلى] بعض [سبب متوسط] بالضرورة.
+مقدمة [افتقار الوسيط للواجب]: كل [سبب متوسط] [محتاج إلى] بعض [واجب الوجود] بالضرورة.
+مقدمة [قياس المساواة في الاحتياج]: قاعدة علاقة (تعدّي): [محتاج إلى].
+
+دعوى [انتهاء العالم بالمساواة إلى الواجب]: [العالم] [محتاج إلى] بعض [واجب الوجود] بالضرورة.
+
+فحص الاتساق.
+تحقيق [انتهاء العالم بالمساواة إلى الواجب].
+فحص المصادرة على [انتهاء العالم بالمساواة إلى الواجب].
+منع [قياس المساواة في الاحتياج] عن [انتهاء العالم بالمساواة إلى الواجب].
+تقييد [قياس المساواة في الاحتياج] عن [انتهاء العالم بالمساواة إلى الواجب] بـ: قاعدة علاقة (تعدّي): [محتاج إلى].</code></pre>
+
+<pre dir="rtl"><code dir="rtl">كتاب: الرسالة الشمسية في القواعد المنطقية (المقالة الثانية — القضايا الموجهة البسائط)
+المصنف: نجم الدين علي بن عمر الكاتبي القزويني (ت ٦٧٥ هـ) وشرح قطب الدين الرازي (ت ٧٦٦ هـ)
+متن: الضرورية المطلقة والدائمة المطلقة
+إطار: S4
+النص الأصلي: «الأولى: الضرورية المطلقة؛ وهي التي يُحكم فيها بضرورة ثبوت المحمول للموضوع أو سلبه عنه ما دامت ذات الموضوع موجودة، كقولنا: بالضرورة كل إنسان حيوان، وبالضرورة لا شيء من الإنسان بحجر. [الرسالة الشمسية — نجم الدين الكاتبي، المقالة الثانية]»
+النص الأصلي: «الثانية: الدائمة المطلقة؛ وهي التي يحكم فيها بدوام ثبوت المحمول للموضوع أو سلبه عنه ما دامت ذات الموضوع موجودة. مثالها إيجاباً وسلباً ما مرّ. [الرسالة الشمسية — نجم الدين الكاتبي، المقالة الثانية]»
+
+مسألة [الفرق بين الضرورية المطلقة والدائمة المطلقة في إطار S4]:
+ذات: [الإنسان] من [موجود].
+ذات: [الفلك] من [موجود].
+
+مقدمة [ضرورية إيجابية من المتن]: [الإنسان] [حيوان] بالضرورة.
+مقدمة [ضرورية سلبية من المتن]: [الإنسان] ليس [حجر] بالضرورة.
+مقدمة [دائمة مطلقة]: [الفلك] [متحرك] دائماً.
+
+دعوى [الضرورة تستلزم الدوام]: [الإنسان] [حيوان] دائماً.
+دعوى [الدوام يستلزم الضرورة]: [الفلك] [متحرك] بالضرورة.
+
+فحص الاتساق.
+تحقيق [الضرورة تستلزم الدوام].
+نقض [الدوام يستلزم الضرورة].</code></pre>
