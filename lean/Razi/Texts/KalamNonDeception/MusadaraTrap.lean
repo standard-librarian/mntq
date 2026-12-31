@@ -17,9 +17,9 @@ open Razi.Core
 /-!
 # `Razi.Texts.KalamNonDeception.MusadaraTrap`
 
-- **الكتاب:** اختبار فحص المصادرة على المطلوب
-- **المصنّف:** اختبار معرفي لنواة razi-lean
-- **المتن:** كشف المصادرة المقنّعة في المقدمات الموجهة
+- **الكتاب:** آداب البحث والمناظرة — اختبار كشف المصادرة على المطلوب ( نموذج معياري )
+- **المصنّف:** اختبار معرفي لنواة razi-lean مبني على إشكال صاحب المواقف في استحالة الكذب
+- **المتن:** كشف المصادرة المقنّعة والمقدمات الحشوية غير المستعملة
 - **الإطار الموجه:** `S5` (إطار S5 (الضرورة العقلية السينوية–الرازية))
 
 **Epistemic Notice:** Formal validity verified relative to explicit premise hypotheses and modal frame assumptions below. Zero `sorry`, zero custom global `axiom`s.

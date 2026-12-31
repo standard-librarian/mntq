@@ -17,9 +17,9 @@ open Razi.Core
 /-!
 # `Razi.Texts.RaziMatalib.CosmicDimensionMukhassis`
 
-- **الكتاب:** المطالب العالية من العلم الإلهي
-- **المصنّف:** الإمام فخر الدين الرازي
-- **المتن:** تخصيص المقدار الكوني بالمخصّص المختار
+- **الكتاب:** المطالب العالية من العلم الإلهي ( ج١ وج٤ — دليل التخصيص بالحيز والمقدار والفرق بين الفاعل المختار والعلة الموجبة )
+- **المصنّف:** الإمام فخر الدين محمد بن عمر الرازي ( ت ٦٠٦ هـ )
+- **المتن:** اختصاص كرة العالم بحيز معين وإثبات الفاعل المختار
 - **الإطار الموجه:** `S5` (إطار S5 (الضرورة العقلية السينوية–الرازية))
 
 **Epistemic Notice:** Formal validity verified relative to explicit premise hypotheses and modal frame assumptions below. Zero `sorry`, zero custom global `axiom`s.
@@ -28,13 +28,13 @@ open Razi.Core
 namespace Razi.Texts.RaziMatalib.CosmicDimensionMukhassis
 
 structure Model (F : KripkeFrame) where
-  /-- ذات: مقدار العالم -/
+  /-- ذات: اختصاص كرة العالم -/
   e_0 : F.Entity
   /-- مفهوم: ممكن التفاوت -/
   P_0 : Concept F
-  /-- مفهوم: متحقق بمقدار معين -/
+  /-- مفهوم: متحقق بجزء معين -/
   P_1 : Concept F
-  /-- مفهوم: له سبب مخصّص -/
+  /-- مفهوم: له مؤثر مخصّص -/
   P_2 : Concept F
   /-- مفهوم: معلول لعلة موجبة -/
   P_3 : Concept F
@@ -43,19 +43,19 @@ structure Model (F : KripkeFrame) where
   /-- مفهوم: دال على فاعل مختار -/
   P_5 : Concept F
 
-/-- مقدمة: [إمكان التفاوت] (cosmic_dimension_mukhassis.mntq) -/
+/-- مقدمة: [جواز الاختصاص بالإمكان الخاص] (cosmic_dimension_mukhassis.mntq) -/
 def premise_0 {F : KripkeFrame} (M : Model F) : Prop :=
   ((GeneralPossibleAt F F.w0 (fun (w_0 : F.World) => (M.P_0 w_0 M.e_0))) ∧ (GeneralPossibleAt F F.w0 (fun (w_1 : F.World) => (¬ (M.P_0 w_1 M.e_0)))))
 
-/-- مقدمة: [تحقق المقدار بالفعل] (cosmic_dimension_mukhassis.mntq) -/
+/-- مقدمة: [وقوع الاختصاص بالفعل] (cosmic_dimension_mukhassis.mntq) -/
 def premise_1 {F : KripkeFrame} (M : Model F) : Prop :=
   (Actual (F := F) (fun (w_0 : F.World) => (M.P_1 w_0 M.e_0)))
 
-/-- مقدمة: [الحاجة إلى سبب مرجح] (cosmic_dimension_mukhassis.mntq) -/
+/-- مقدمة: [افتقار الاختصاص إلى مؤثر] (cosmic_dimension_mukhassis.mntq) -/
 def premise_2 {F : KripkeFrame} (M : Model F) : Prop :=
   (Actual (F := F) (fun (w_0 : F.World) => (∀ x_0 : F.Entity, ((M.P_1 w_0 x_0) → (M.P_2 w_0 x_0)))))
 
-/-- تقسيم: [حصر السبب] (cosmic_dimension_mukhassis.mntq) -/
+/-- تقسيم: [حصر المؤثر في قسمين] (cosmic_dimension_mukhassis.mntq) -/
 def premise_3 {F : KripkeFrame} (M : Model F) : Prop :=
   (NecessaryAt F F.w0 (fun (w_0 : F.World) => (∀ x_1 : F.Entity, ((M.P_2 w_0 x_1) → (((M.P_3 w_0 x_1) ∨ (M.P_4 w_0 x_1)) ∧ (¬ ((M.P_3 w_0 x_1) ∧ (M.P_4 w_0 x_1))))))))
 
@@ -63,7 +63,7 @@ def premise_3 {F : KripkeFrame} (M : Model F) : Prop :=
 def premise_4 {F : KripkeFrame} (M : Model F) : Prop :=
   (Actual (F := F) (fun (w_0 : F.World) => (∀ x_2 : F.Entity, ((M.P_0 w_0 x_2) → (¬ (M.P_3 w_0 x_2))))))
 
-/-- مقدمة: [معلومية الإمكان بالفعل] (cosmic_dimension_mukhassis.mntq) -/
+/-- مقدمة: [معلومية جواز التفاوت بالفعل] (cosmic_dimension_mukhassis.mntq) -/
 def premise_5 {F : KripkeFrame} (M : Model F) : Prop :=
   (Actual (F := F) (fun (w_0 : F.World) => (M.P_0 w_0 M.e_0)))
 
@@ -101,11 +101,11 @@ theorem premises_consistent :
 /-- إثبات اللزوم الصوري للدعوى [إثبات المخصّص المختار] بناءً على الإطار `S5` والمقدمات الصريحة المستعملة فقط. -/
 theorem claim_0_valid {F : KripkeFrame} (M : Model F)
     (hFrame : FrameS5 F)
-    (h_premise_1 : premise_1 M) -- [تحقق المقدار بالفعل]
-    (h_premise_2 : premise_2 M) -- [الحاجة إلى سبب مرجح]
-    (h_premise_3 : premise_3 M) -- [حصر السبب]
+    (h_premise_1 : premise_1 M) -- [وقوع الاختصاص بالفعل]
+    (h_premise_2 : premise_2 M) -- [افتقار الاختصاص إلى مؤثر]
+    (h_premise_3 : premise_3 M) -- [حصر المؤثر في قسمين]
     (h_premise_4 : premise_4 M) -- [بطلان العلة الموجبة]
-    (h_premise_5 : premise_5 M) -- [معلومية الإمكان بالفعل]
+    (h_premise_5 : premise_5 M) -- [معلومية جواز التفاوت بالفعل]
     (h_premise_6 : premise_6 M) -- [ثبوت الفاعل المختار]
     : claim_0 M := by
   simp only [premise_1, premise_2, premise_3, premise_4, premise_5, premise_6, claim_0, NecessaryAt, Necessary, PerpetualAt, Perpetual, GeneralPossibleAt, GeneralPossible, SpecialPossible, Actual, Impossible] at *
@@ -177,10 +177,10 @@ theorem taqyid_consistent_4 :
 /-- إثبات الدعوى [إثبات المخصّص المختار] بعد تقييد [بطلان العلة الموجبة]. -/
 theorem taqyid_valid_4 {F : KripkeFrame} (M : Model F)
     (hFrame : FrameS5 F)
-    (h_premise_1 : premise_1 M) -- [تحقق المقدار بالفعل]
-    (h_premise_2 : premise_2 M) -- [الحاجة إلى سبب مرجح]
-    (h_premise_3 : premise_3 M) -- [حصر السبب]
-    (h_premise_5 : premise_5 M) -- [معلومية الإمكان بالفعل]
+    (h_premise_1 : premise_1 M) -- [وقوع الاختصاص بالفعل]
+    (h_premise_2 : premise_2 M) -- [افتقار الاختصاص إلى مؤثر]
+    (h_premise_3 : premise_3 M) -- [حصر المؤثر في قسمين]
+    (h_premise_5 : premise_5 M) -- [معلومية جواز التفاوت بالفعل]
     (h_premise_6 : premise_6 M) -- [ثبوت الفاعل المختار]
     (h_taqyid_premise_4 : taqyid_premise_4 M)
     : claim_0 M := by

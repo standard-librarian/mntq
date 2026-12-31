@@ -109,6 +109,41 @@ fn benchmark_countermodels_and_musadara_auto_discovered() {
         man_juz.countermodel.as_ref().unwrap().num_worlds >= 2,
         "eclipse changing across worlds requires ≥ 2 worlds"
     );
+
+    // 6. Verbatim Imam al-Sanusi Umm al-Barahin Hashiya objections:
+    //    (a) Dropping `ملازم الحادث حادث` refutes `حدوث العالم`
+    //    (b) Dropping `امتناع الدور والتسلسل` yields a Dawr cycle countermodel against `قدم المحدث ووجوبه`
+    //    (c) Dropping `تعدد الواجب يقتضي إمكان التمانع` yields a 2-deity Tawafuq countermodel against `الوحدانية`
+    let sanusi = load_and_lower_file(&root.join("texts/sanusi_umm_al_barahin/hashiya.mntq")).unwrap();
+    let man_mulazim = engine
+        .run_man(
+            &sanusi,
+            &normalize_arabic("ملازم الحادث حادث"),
+            Some(&normalize_arabic("حدوث العالم")),
+        )
+        .unwrap();
+    assert!(man_mulazim.premise_is_essential);
+    assert!(man_mulazim.countermodel.is_some());
+
+    let man_dawr = engine
+        .run_man(
+            &sanusi,
+            &normalize_arabic("امتناع الدور والتسلسل"),
+            Some(&normalize_arabic("قدم المحدث ووجوبه")),
+        )
+        .unwrap();
+    assert!(man_dawr.premise_is_essential);
+    assert!(man_dawr.countermodel.is_some());
+
+    let man_tamanu = engine
+        .run_man(
+            &sanusi,
+            &normalize_arabic("تعدد الواجب يقتضي إمكان التمانع"),
+            Some(&normalize_arabic("الوحدانية")),
+        )
+        .unwrap();
+    assert!(man_tamanu.premise_is_essential);
+    assert!(man_tamanu.countermodel.is_some());
 }
 
 #[test]

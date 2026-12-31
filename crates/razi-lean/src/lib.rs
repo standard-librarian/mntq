@@ -850,9 +850,16 @@ pub fn export_module_to_lean(
     }
     code.push_str("\nend\n");
 
+    let original_texts: Vec<String> = module
+        .bibliography
+        .original_texts
+        .iter()
+        .map(|s| s.text.clone())
+        .collect();
     let premises_markdown = build_premises_markdown(
         lean_namespace,
         module.frame,
+        &original_texts,
         &consistency,
         &theorem_audits,
         countermodel_count,
@@ -981,6 +988,7 @@ fn emit_proof_tactics(
 fn build_premises_markdown(
     ns: &str,
     frame: FrameKind,
+    original_texts: &[String],
     consistency: &ConsistencyReport,
     audits: &[ExportedTheoremAudit],
     countermodel_count: usize,
@@ -991,6 +999,13 @@ fn build_premises_markdown(
         "## جدول المقدمات المستعملة (Premises Used) — `{ns}`\n\n"
     ));
     md.push_str("> **ميثاق معرفي:** التحقق في Lean 4 يثبت **الصحة الصورية** (الاستلزام المنطقي من المقدمات المصرَّح بها وضمن الإطار الموجه المحدد) ولا يثبت صدق المقدمات الكلامية أو الميتافيزيقية بصورة مطلقة.\n\n");
+    if !original_texts.is_empty() {
+        md.push_str("**النص الأصلي المعتمد (`النص الأصلي`):**\n");
+        for txt in original_texts {
+            md.push_str(&format!("> «{txt}»\n>\n"));
+        }
+        md.push('\n');
+    }
     md.push_str(&format!(
         "- **الإطار الموجه (`إطار`):** `{}` ({})\n",
         frame.as_str(),

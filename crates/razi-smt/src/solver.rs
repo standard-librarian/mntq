@@ -126,10 +126,10 @@ impl SmtEngine {
         let mut cmd = Command::new(bin);
         match self.solver {
             SolverKind::Z3 => {
-                cmd.args(["-in", "-smt2"]);
+                cmd.args(["-in", "-smt2", "-t:3000"]);
             }
             SolverKind::Cvc5 => {
-                cmd.args(["--lang", "smt2", "--finite-model-find", "--tlimit=15000"]);
+                cmd.args(["--lang", "smt2", "--finite-model-find", "--tlimit=5000"]);
             }
         }
         let mut child = cmd
