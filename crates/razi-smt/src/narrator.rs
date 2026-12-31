@@ -7,9 +7,11 @@ use crate::model::FiniteKripkeModel;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AlloyKripkeGraph {
     pub title_arabic: String,
+    pub frame: String,
     pub narrative_arabic: String,
     pub worlds: Vec<AlloyWorld>,
     pub accessibility_edges: Vec<(String, String)>,
+    pub temporal_edges: Vec<(String, String)>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -157,19 +159,39 @@ pub fn narrate_model_arabic(
         });
     }
 
-    // S5 accessibility edges between all distinct worlds (and reflexive loops)
+    // Real alethic `acc` and temporal `temp` accessibility edges from the solver model
     let mut accessibility_edges = Vec::new();
+    let mut temporal_edges = Vec::new();
     for w1 in 0..model.num_worlds {
         for w2 in 0..model.num_worlds {
-            accessibility_edges.push((format!("w{w1}"), format!("w{w2}")));
+            if model
+                .acc
+                .get(w1)
+                .and_then(|r| r.get(w2))
+                .copied()
+                .unwrap_or(false)
+            {
+                accessibility_edges.push((format!("w{w1}"), format!("w{w2}")));
+            }
+            if model
+                .temp
+                .get(w1)
+                .and_then(|r| r.get(w2))
+                .copied()
+                .unwrap_or(false)
+            {
+                temporal_edges.push((format!("w{w1}"), format!("w{w2}")));
+            }
         }
     }
 
     AlloyKripkeGraph {
         title_arabic: title_arabic.to_string(),
+        frame: module.frame.as_str().to_string(),
         narrative_arabic: prose_lines.join("\n"),
         worlds,
         accessibility_edges,
+        temporal_edges,
     }
 }
 

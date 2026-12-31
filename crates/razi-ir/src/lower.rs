@@ -3,8 +3,9 @@ use std::path::{Path, PathBuf};
 
 use indexmap::IndexMap;
 use razi_syntax::{
-    Bibliography, ConceptExpr, DirectiveKind, DisjunctionKind, Document, Formula, Item, Modality,
-    Quantifier, RelQuantifier, RelationProperty, Span, Term, normalize_arabic, parse_document,
+    Bibliography, ConceptExpr, DirectiveKind, DisjunctionKind, Document, Formula, FrameKind, Item,
+    Modality, Quantifier, RelQuantifier, RelationProperty, Span, Term, normalize_arabic,
+    parse_document,
 };
 use thiserror::Error;
 
@@ -176,6 +177,9 @@ impl LowerCtx {
         }
         if bib.hashiya.is_some() {
             self.bibliography.hashiya = bib.hashiya.clone();
+        }
+        if bib.frame.is_some() {
+            self.bibliography.frame = bib.frame;
         }
         self.bibliography
             .original_texts
@@ -1044,12 +1048,13 @@ impl LowerCtx {
                 let a = self.lower_formula(antecedent);
                 let c = self.lower_formula(consequent);
                 let imp = ModalFormula::Implies(Box::new(a), Box::new(c));
+                let frame = self.bibliography.frame.unwrap_or(FrameKind::S5);
                 // In S5, a conditional whose antecedent and consequent are already world-closed
                 // does not need a redundant outer `Box`/`Actual` world quantifier.
-                if imp.is_world_closed()
+                if imp.is_world_closed_for(frame)
                     && matches!(
                         modality,
-                        Modality::Necessary | Modality::Perpetual | Modality::Actual
+                        Modality::Necessary | Modality::Actual
                     )
                 {
                     imp
@@ -1083,12 +1088,24 @@ impl LowerCtx {
                 i.wrap_modality(*modality)
             }
             Formula::Exception { inner, .. } => self.lower_formula(inner),
+            Formula::RelationRuleFormula {
+                property,
+                relation,
+                target_relation,
+                ..
+            } => {
+                let rid = self.intern_rel(relation);
+                let target_rid = target_relation.as_ref().map(|t| self.intern_rel(t));
+                self.lower_relation_rule(*property, rid, target_rid)
+            }
         }
     }
 
     fn finish(self) -> KripkeModule {
+        let frame = self.bibliography.frame.unwrap_or(FrameKind::S5);
         KripkeModule {
             name: self.name,
+            frame,
             bibliography: self.bibliography,
             source_files: self.source_files,
             entities: self.entities,

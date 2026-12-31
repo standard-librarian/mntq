@@ -252,6 +252,10 @@
     <button class="danger" onclick="runAction('naqd')">نقض الدعوى</button>
     <button class="accent" onclick="runAction('musadara')">فحص المصادرة</button>
     <button class="accent" onclick="runAction('export-lean')">تصدير Lean 4</button>
+    <select id="solverSelect" title="المحرك المنطقي SMT">
+      <option value="z3">المحرك: Z3</option>
+      <option value="cvc5">المحرك: cvc5</option>
+    </select>
     <select id="premiseSelect" style="min-width:170px;" title="المقدمة للمنع"></select>
     <select id="claimSelect" style="min-width:170px;" title="الدعوى المستهدفة"></select>
   </div>
@@ -439,6 +443,7 @@
       const source = document.getElementById('editor').value;
       const premise = document.getElementById('premiseSelect').value || null;
       const claim = document.getElementById('claimSelect').value || null;
+      const solver = document.getElementById('solverSelect').value || 'z3';
 
       const res = await fetch('/api/analyze', {
         method: 'POST',
@@ -448,6 +453,7 @@
           action,
           premise,
           claim,
+          solver,
           dropped_premises: Array.from(droppedPremises),
         }),
       });
@@ -561,16 +567,34 @@
     function renderKripkeSvg(graph) {
       const svg = document.getElementById('kripkeSvg');
       const prose = document.getElementById('kripkeProse');
-      prose.textContent = graph.narrative_arabic || '';
+      const frameTag = graph.frame ? ` [إطار: ${graph.frame}]` : '';
+      prose.textContent = (graph.narrative_arabic || '') + frameTag;
       const worlds = graph.worlds || [];
       const wWidth = Math.max(200, Math.floor(640 / Math.max(worlds.length, 1)) - 20);
-      let out = `<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d4a84f"/></marker></defs>`;
+      let out = `<defs>
+        <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#d4a84f"/></marker>
+        <marker id="arrTemp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="#55a4e6"/></marker>
+      </defs>`;
 
-      // Accessibility lines between worlds
-      for (let i = 0; i < worlds.length - 1; i++) {
-        const x1 = 20 + i * (wWidth + 24) + wWidth;
-        const x2 = 20 + (i + 1) * (wWidth + 24);
-        out += `<line x1="${x1}" y1="45" x2="${x2}" y2="45" stroke="#d4a84f" stroke-width="2" marker-end="url(#arr)" marker-start="url(#arr)" />`;
+      const posMap = {};
+      worlds.forEach((w, idx) => { posMap[w.id] = { x: 20 + idx * (wWidth + 24), idx }; });
+
+      // Real alethic `acc` edges (solid gold)
+      for (const [fromId, toId] of (graph.accessibility_edges || [])) {
+        if (fromId === toId || !posMap[fromId] || !posMap[toId]) continue;
+        const a = posMap[fromId], b = posMap[toId];
+        const x1 = a.idx < b.idx ? a.x + wWidth : a.x;
+        const x2 = a.idx < b.idx ? b.x : b.x + wWidth;
+        const y = a.idx < b.idx ? 38 : 52;
+        out += `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="#d4a84f" stroke-width="2" marker-end="url(#arr)" />`;
+      }
+      // Real temporal `temp` edges (`دائماً`, dashed cyan)
+      for (const [fromId, toId] of (graph.temporal_edges || [])) {
+        if (fromId === toId || !posMap[fromId] || !posMap[toId]) continue;
+        const a = posMap[fromId], b = posMap[toId];
+        const x1 = a.idx < b.idx ? a.x + wWidth : a.x;
+        const x2 = a.idx < b.idx ? b.x : b.x + wWidth;
+        out += `<line x1="${x1}" y1="68" x2="${x2}" y2="68" stroke="#55a4e6" stroke-width="1.8" stroke-dasharray="5,3" marker-end="url(#arrTemp)" />`;
       }
 
       worlds.forEach((w, idx) => {

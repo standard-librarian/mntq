@@ -128,6 +128,18 @@ async fn presets_handler(State(state): State<Arc<StudioState>>) -> Json<Vec<Pres
             "texts/razi_matalib/bare_identity_vs_tarjih.mntq",
         ),
         (
+            "razi_musawah",
+            "المطالب العالية — قياس المساواة والسلسلة العلائقية (تعدّي)",
+            "Al-Razi: Multi-Step Relational Qiyas al-Musawah",
+            "texts/razi_matalib/qiyas_al_musawah_chain.mntq",
+        ),
+        (
+            "shamsiyya_s4",
+            "الرسالة الشمسية — الدائمة مقابل الضرورية (إطار S4)",
+            "Al-Shamsiyya: Perpetual vs. Necessary (Frame S4)",
+            "texts/razi_matalib/shamsiyya_daima_vs_daruriyya.mntq",
+        ),
+        (
             "kalam_kadhib",
             "الكلام الأزلي واستحالة الكذب — سند المنع من عالمين",
             "Eternal Kalam & Non-Deception (2-World Countermodel)",

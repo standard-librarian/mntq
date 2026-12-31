@@ -491,7 +491,12 @@ fn cmd_verify_all(engine: &SmtEngine, root: Option<PathBuf>) -> ExitCode {
     }
 
     println!("═══ razi verify-all — بوابة التحقق الشاملة ═══");
-    let mut lean_imports = vec!["import Razi.Core".to_string()];
+    let mut lean_imports = vec![
+        "module".to_string(),
+        String::new(),
+        "public import Razi.Core".to_string(),
+        "public import Razi.Tactic".to_string(),
+    ];
     let mut audit_sections = Vec::new();
     let mut total_countermodels = 0usize;
     let mut total_taqyids = 0usize;
@@ -566,7 +571,7 @@ fn cmd_verify_all(engine: &SmtEngine, root: Option<PathBuf>) -> ExitCode {
             bundle.taqyid_count
         );
 
-        lean_imports.push(format!("import {lean_ns}"));
+        lean_imports.push(format!("public import {lean_ns}"));
         audit_sections.push(bundle.premises_markdown);
     }
 

@@ -1,10 +1,14 @@
 use razi_ir::{EntityId, EntityRef, KripkeModule, ModalFormula, PredId, RelId, VarId};
+use razi_syntax::FrameKind;
 
 /// Emit a `ModalFormula` in SMT-LIB2 evaluated at world variable/constant `world_expr`.
 ///
-/// S5 alethic accessibility semantics (standard for Avicennan–Razi–Sanusi metaphysical necessity):
-/// `□ φ` = `∀ w'. φ@w'`, `◇ φ` = `∃ w'. φ@w'`, `@w0 φ` = `φ@w0`.
-/// Every world in `World` is accessible from every other world (equivalence class of `w0`).
+/// Parameterized alethic frame semantics (`K`, `T`, `K4`, `S4`, `S5`):
+/// - `S5`: `□ φ` = `∀ w'. φ@w'`, `◇ φ` = `∃ w'. φ@w'` (universal accessibility on connected class).
+/// - `K`, `T`, `K4`, `S4`: `□ φ` = `∀ w'. acc(w, w') → φ@w'`, `◇ φ` = `∃ w'. acc(w, w') ∧ φ@w'`.
+/// - `Perpetual` (`دائماً`): ALWAYS uses distinct temporal/state accessibility `temp(w, w')`:
+///   `∀ w'. temp(w, w') → φ@w'`.
+/// - `Actual` (`بالفعل`): `φ@w0`.
 pub fn emit_formula_smt(
     module: &KripkeModule,
     formula: &ModalFormula,
@@ -88,17 +92,31 @@ pub fn emit_formula_smt(
                 emit_formula_smt(module, body, world_expr, world_counter)
             )
         }
-        ModalFormula::Box(inner) | ModalFormula::Perpetual(inner) => {
+        ModalFormula::Box(inner) => {
             let wvar = format!("w_{}", *world_counter);
             *world_counter += 1;
             let body = emit_formula_smt(module, inner, &wvar, world_counter);
-            format!("(forall (({wvar} World)) {body})")
+            if module.frame == FrameKind::S5 {
+                format!("(forall (({wvar} World)) {body})")
+            } else {
+                format!("(forall (({wvar} World)) (=> (acc {world_expr} {wvar}) {body}))")
+            }
         }
         ModalFormula::Diamond(inner) => {
             let wvar = format!("w_{}", *world_counter);
             *world_counter += 1;
             let body = emit_formula_smt(module, inner, &wvar, world_counter);
-            format!("(exists (({wvar} World)) {body})")
+            if module.frame == FrameKind::S5 {
+                format!("(exists (({wvar} World)) {body})")
+            } else {
+                format!("(exists (({wvar} World)) (and (acc {world_expr} {wvar}) {body}))")
+            }
+        }
+        ModalFormula::Perpetual(inner) => {
+            let wvar = format!("w_{}", *world_counter);
+            *world_counter += 1;
+            let body = emit_formula_smt(module, inner, &wvar, world_counter);
+            format!("(forall (({wvar} World)) (=> (temp {world_expr} {wvar}) {body}))")
         }
         ModalFormula::Actual(inner) => emit_formula_smt(module, inner, "w0", world_counter),
     }
@@ -136,6 +154,62 @@ fn eref_smt(module: &KripkeModule, eref: &EntityRef) -> String {
     }
 }
 
+fn emit_frame_axioms(frame: FrameKind, named: bool) -> String {
+    let mut axioms: Vec<(&str, &str)> = Vec::new();
+    // Temporal accessibility (`دائماً`): reflexive & transitive preorder (S4 temporal states)
+    axioms.push(("ax_temp_refl", "(forall ((w World)) (temp w w))"));
+    axioms.push((
+        "ax_temp_trans",
+        "(forall ((w1 World) (w2 World) (w3 World)) (=> (and (temp w1 w2) (temp w2 w3)) (temp w1 w3)))",
+    ));
+
+    match frame {
+        FrameKind::K => {
+            // Basic normal modal logic K: no restrictions on `acc`
+        }
+        FrameKind::T => {
+            axioms.push(("ax_acc_refl", "(forall ((w World)) (acc w w))"));
+            axioms.push((
+                "ax_temp_sub_acc",
+                "(forall ((w1 World) (w2 World)) (=> (temp w1 w2) (acc w1 w2)))",
+            ));
+        }
+        FrameKind::K4 => {
+            axioms.push((
+                "ax_acc_trans",
+                "(forall ((w1 World) (w2 World) (w3 World)) (=> (and (acc w1 w2) (acc w2 w3)) (acc w1 w3)))",
+            ));
+        }
+        FrameKind::S4 => {
+            axioms.push(("ax_acc_refl", "(forall ((w World)) (acc w w))"));
+            axioms.push((
+                "ax_acc_trans",
+                "(forall ((w1 World) (w2 World) (w3 World)) (=> (and (acc w1 w2) (acc w2 w3)) (acc w1 w3)))",
+            ));
+            axioms.push((
+                "ax_temp_sub_acc",
+                "(forall ((w1 World) (w2 World)) (=> (temp w1 w2) (acc w1 w2)))",
+            ));
+        }
+        FrameKind::S5 => {
+            axioms.push((
+                "ax_acc_univ",
+                "(forall ((w1 World) (w2 World)) (acc w1 w2))",
+            ));
+        }
+    }
+
+    let mut out = String::new();
+    for (name, body) in axioms {
+        if named {
+            out.push_str(&format!("(assert (! {body} :named {name}))\n"));
+        } else {
+            out.push_str(&format!("(assert {body})\n"));
+        }
+    }
+    out
+}
+
 /// Emit unbounded SMT-LIB2 header declarations for general validity/unsat-core verification.
 pub fn emit_unbounded_header(module: &KripkeModule, produce_cores: bool, is_z3: bool) -> String {
     let mut out = String::new();
@@ -146,11 +220,14 @@ pub fn emit_unbounded_header(module: &KripkeModule, produce_cores: bool, is_z3: 
             out.push_str("(set-option :smt.core.minimize true)\n");
         }
     }
+    out.push_str(&format!("; إطار موجه: {}\n", module.frame.as_str()));
     out.push_str("(declare-sort World 0)\n");
     out.push_str("(declare-sort Entity 0)\n");
     out.push_str("(declare-const w0 World)\n");
     // Ensure Entity domain is non-empty (classical Aristotelian/Shamsiyya assumption)
     out.push_str("(declare-const e_default Entity)\n");
+    out.push_str("(declare-fun acc (World World) Bool)\n");
+    out.push_str("(declare-fun temp (World World) Bool)\n");
 
     for info in module.entities.values() {
         out.push_str(&format!(
@@ -170,6 +247,8 @@ pub fn emit_unbounded_header(module: &KripkeModule, produce_cores: bool, is_z3: 
             info.arabic_name, info.smt_name
         ));
     }
+
+    out.push_str(&emit_frame_axioms(module.frame, produce_cores));
     out
 }
 
@@ -182,6 +261,7 @@ pub fn emit_bounded_header(
     let mut out = String::new();
     out.push_str("(set-logic ALL)\n");
     out.push_str("(set-option :produce-models true)\n");
+    out.push_str(&format!("; إطار موجه: {}\n", module.frame.as_str()));
 
     let world_ctors: Vec<String> = (0..num_worlds).map(|i| format!("(w{i})")).collect();
     out.push_str(&format!(
@@ -195,6 +275,9 @@ pub fn emit_bounded_header(
         entity_ctors.join(" ")
     ));
 
+    out.push_str("(declare-fun acc (World World) Bool)\n");
+    out.push_str("(declare-fun temp (World World) Bool)\n");
+
     for info in module.entities.values() {
         out.push_str(&format!(
             "; ذات: {}\n(declare-const {} Entity)\n",
@@ -213,16 +296,25 @@ pub fn emit_bounded_header(
             info.arabic_name, info.smt_name
         ));
     }
+
+    out.push_str(&emit_frame_axioms(module.frame, false));
     out
 }
 
-/// Build the `(get-value (...))` query terms to extract a complete finite Kripke model cleanly.
+/// Build the `(get-value (...))` query terms to extract a complete finite Kripke model cleanly,
+/// including `acc` and `temp` accessibility matrices.
 pub fn build_model_value_queries(
     module: &KripkeModule,
     num_worlds: usize,
     num_entities: usize,
 ) -> Vec<String> {
     let mut queries = Vec::new();
+    for w1 in 0..num_worlds {
+        for w2 in 0..num_worlds {
+            queries.push(format!("(acc w{w1} w{w2})"));
+            queries.push(format!("(temp w{w1} w{w2})"));
+        }
+    }
     for info in module.entities.values() {
         queries.push(info.smt_name.clone());
     }

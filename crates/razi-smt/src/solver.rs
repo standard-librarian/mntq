@@ -129,7 +129,7 @@ impl SmtEngine {
                 cmd.args(["-in", "-smt2"]);
             }
             SolverKind::Cvc5 => {
-                cmd.args(["--lang", "smt2", "--produce-models", "--produce-unsat-cores"]);
+                cmd.args(["--lang", "smt2", "--finite-model-find", "--tlimit=15000"]);
             }
         }
         let mut child = cmd
@@ -488,10 +488,11 @@ impl SmtEngine {
 
         let val = self.verify_claim(module, claim, &[premise.canonical_label.as_str()], &[])?;
         let essential = !val.valid;
+        let solver_label = self.solver.binary_name().to_uppercase();
         let summary = if essential {
             match &val.countermodel_graph {
                 Some(g) => format!(
-                    "تم المنع بنجاح — المقدمة [{}] ضرورية للدعوى [{}]؛ عند إسقاطها اكتشف Z3 سند المنع الآتي:\n{}",
+                    "تم المنع بنجاح — المقدمة [{}] ضرورية للدعوى [{}]؛ عند إسقاطها اكتشف {solver_label} سند المنع الآتي:\n{}",
                     premise.arabic_label, claim.arabic_label, g.narrative_arabic
                 ),
                 None => format!(

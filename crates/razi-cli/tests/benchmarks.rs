@@ -20,6 +20,8 @@ fn all_benchmarks_pass_dawr_and_consistency_gates() {
         "texts/razi_matalib/totality_of_contingents.mntq",
         "texts/razi_matalib/cosmic_dimension_mukhassis.mntq",
         "texts/razi_matalib/bare_identity_vs_tarjih.mntq",
+        "texts/razi_matalib/qiyas_al_musawah_chain.mntq",
+        "texts/razi_matalib/shamsiyya_daima_vs_daruriyya.mntq",
         "texts/kalam_non_deception/istihalat_al_kadhib.mntq",
         "texts/kalam_non_deception/musadara_trap.mntq",
     ];

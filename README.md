@@ -2,7 +2,9 @@
 
 **A 100% Pure-Rust Post-Classical Arabic *Mantiq* (`.mntq`) Compiler, `Z3` *Hashiya* Countermodel Engine, Lean 4 Verification Kernel, LSP, and RTL Scholar Workbench for *'Ilm al-Kalam*.**
 
-- **Zero Python anywhere in the repository** — 100% Pure Rust (Edition 2024 Cargo workspace) + Lean 4 (`Mathlib`) + `Z3` (and optional `cvc5`) via clean SMT-LIB2 stdio.
+- **Zero Python anywhere in the repository** — 100% Pure Rust (Edition 2024 Cargo workspace) + Lean 4 (`Mathlib`, zero-warning `module` system) + **`Z3` and live-verified `cvc5`** via clean SMT-LIB2 stdio (`--solver z3` / `--solver cvc5`).
+- **Parameterized Bimodal Kripke Semantics** — Supports explicit alethic frames (`إطار: K | T | K4 | S4 | S5`) AND a distinct temporal/state accessibility relation (`temp`) for Avicennan *Da'ima* (`دائماً`), plus kernel-verified separation proofs (`دائماً ⊬ بالضرورة`, `K ⊬ T`).
+- **Multi-Round Skolem & Relational Automation (`Razi.Tactic`)** — Built-in Lean 4 `razi_saturate` + `razi_close_exists` metaprogramming tactic discharging multi-step existential Skolem chains and relational *Qiyas al-Musawah* (transitivity) proofs automatically.
 - **Classical Arabic First** — Scholars write authentic *al-Shamsiyya* / Fakhr al-Din al-Razi Arabic logic (`.mntq`) without ever typing Western quantifier/function notation (`∀ x y w`, `P(x)`).
 - **Arabic Guide:** See [README_AR.md](README_AR.md) for the classical Arabic handbook (in the style of Fakhr al-Din al-Razi).
 

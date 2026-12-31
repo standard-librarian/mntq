@@ -118,4 +118,86 @@ mod tests {
             "countermodel must have at least 2 worlds (truth in w0, lie in w1)"
         );
     }
+
+    #[test]
+    fn parameterized_frames_k_refutes_t_and_daima_differs_from_daruriyya() {
+        // 1. In frame K, □P does NOT entail P@w0 (K ⊬ T)
+        let src_k = r#"
+إطار: K
+ذات: [العالم].
+مقدمة [ضرورة]: [العالم] [موجود] بالضرورة.
+دعوى [فعلية]: [العالم] [موجود] بالفعل.
+"#;
+        let doc_k = parse_document("k.mntq", src_k).unwrap();
+        let mod_k = lower_single_document("k", "k.mntq", &doc_k);
+        let z3 = SmtEngine::new(SolverKind::Z3);
+        let naqd_k = z3.run_naqd(&mod_k, None).unwrap();
+        assert!(!naqd_k.valid, "K frame must refute □P -> P@w0");
+        let cm_k = naqd_k.countermodel.expect("should synthesize K countermodel");
+        assert!(!cm_k.acc[0][0], "K countermodel must have non-reflexive w0");
+
+        // 2. In frame S4, □P entails دائماً P, whereas دائماً P does NOT entail □P!
+        let src_s4 = r#"
+إطار: S4
+ذات: [الواجب].
+ذات: [الإنسان].
+مقدمة [ضرورة الواجب]: [الواجب] [موجود] بالضرورة.
+مقدمة [دوام التنفس]: [الإنسان] [متنفس] دائماً.
+دعوى [الضرورة تستلزم الدوام]: [الواجب] [موجود] دائماً.
+دعوى [الدوام يستلزم الضرورة]: [الإنسان] [متنفس] بالضرورة.
+"#;
+        let doc_s4 = parse_document("s4.mntq", src_s4).unwrap();
+        let mod_s4 = lower_single_document("s4", "s4.mntq", &doc_s4);
+        let v1 = z3.verify_claim(&mod_s4, &mod_s4.claims[0], &[], &[]).unwrap();
+        assert!(v1.valid, "in S4, Necessary must entail Perpetual (temp ⊆ acc)");
+        let v2 = z3.verify_claim(&mod_s4, &mod_s4.claims[1], &[], &[]).unwrap();
+        assert!(!v2.valid, "in S4, Perpetual must NOT entail Necessary");
+        assert!(
+            v2.countermodel.as_ref().unwrap().num_worlds >= 2,
+            "separation of temp and acc requires ≥ 2 worlds"
+        );
+    }
+
+    #[test]
+    fn cvc5_cross_solver_agrees_with_z3_on_validity_consistency_and_countermodels() {
+        let src = r#"
+ذات: [الواجب] من [واجب الوجود].
+ذات: [الكلام الأزلي].
+ذات: [المضمون الكوني] من [مضمون].
+
+مقدمة [حصر الصدق والكذب]: تقسيم (منفصلة حقيقية): كل [مضمون] إما [صادق] وإما [كاذب].
+مقدمة [الكاذب مضمون]: كل [كاذب] [مضمون] بالضرورة.
+مقدمة [شمول العلم]: [الواجب] [يعلم] كل [مضمون] بالضرورة.
+مقدمة [إمكان المضمون]: [المضمون الكوني] [صادق] بالإمكان الخاص.
+مقدمة [صدق الخبر بالفعل]: [المضمون الكوني] [صادق] بالفعل.
+مقدمة [عدم الكذب بالفعل]: [الكلام الأزلي] لا [يخبر بـ] بعض [كاذب] بالفعل.
+مقدمة [إخبار الكلام بالفعل]: [الكلام الأزلي] [يخبر بـ] [المضمون الكوني] بالفعل.
+مقدمة [شمول الكلام للعلم]: كلما كان [الكلام الأزلي] [يخبر بـ] [مضمون] كان [صادق] بالضرورة.
+
+دعوى [استحالة الكذب]: [الكلام الأزلي] لا [يخبر بـ] بعض [كاذب] بالضرورة.
+"#;
+        let doc = parse_document("kalam_cvc5.mntq", src).unwrap();
+        let module = lower_single_document("kalam_cvc5", "kalam_cvc5.mntq", &doc);
+
+        let z3 = SmtEngine::new(SolverKind::Z3);
+        let cvc5 = SmtEngine::new(SolverKind::Cvc5);
+
+        let z3_cons = z3.check_consistency(&module, &[], &[]).unwrap();
+        let cvc5_cons = cvc5.check_consistency(&module, &[], &[]).unwrap();
+        assert_eq!(z3_cons.consistent, cvc5_cons.consistent);
+        assert!(cvc5_cons.consistent);
+
+        let z3_val = z3.verify_claim(&module, &module.claims[0], &[], &[]).unwrap();
+        let cvc5_val = cvc5.verify_claim(&module, &module.claims[0], &[], &[]).unwrap();
+        assert_eq!(z3_val.valid, cvc5_val.valid);
+        assert!(cvc5_val.valid);
+        assert!(cvc5_val.musadara_warning.is_none());
+
+        let target = razi_syntax::normalize_arabic("شمول الكلام للعلم");
+        let z3_man = z3.run_man(&module, &target, None).unwrap();
+        let cvc5_man = cvc5.run_man(&module, &target, None).unwrap();
+        assert_eq!(z3_man.premise_is_essential, cvc5_man.premise_is_essential);
+        assert!(cvc5_man.premise_is_essential);
+        assert!(cvc5_man.countermodel.as_ref().unwrap().num_worlds >= 2);
+    }
 }

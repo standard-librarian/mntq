@@ -1,5 +1,5 @@
 use indexmap::IndexMap;
-use razi_syntax::{Bibliography, DirectiveKind, Modality, Span};
+use razi_syntax::{Bibliography, DirectiveKind, FrameKind, Modality, Span};
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -193,21 +193,24 @@ impl ModalFormula {
     }
 
     /// True if evaluating this formula does not depend on the current world parameter
-    /// (S5 closed modal formula: every predicate/relation is inside `Box`, `Diamond`, `Perpetual`, or `Actual`).
-    pub fn is_world_closed(&self) -> bool {
+    /// for the given `FrameKind`.
+    /// Note: `Perpetual` (`دائماً`) uses temporal accessibility `temp(w, w')` and is NEVER world-closed.
+    /// `Box`/`Diamond` are world-closed only in `S5` (universal alethic accessibility).
+    pub fn is_world_closed_for(&self, frame: FrameKind) -> bool {
         match self {
             ModalFormula::True | ModalFormula::False | ModalFormula::Eq(_, _) => true,
             ModalFormula::Pred(_, _) | ModalFormula::Rel(_, _, _) => false,
-            ModalFormula::Box(_)
-            | ModalFormula::Diamond(_)
-            | ModalFormula::Perpetual(_)
-            | ModalFormula::Actual(_) => true,
+            ModalFormula::Actual(_) => true,
+            ModalFormula::Perpetual(_) => false,
+            ModalFormula::Box(_) | ModalFormula::Diamond(_) => frame == FrameKind::S5,
             ModalFormula::Not(f) | ModalFormula::Forall(_, f) | ModalFormula::Exists(_, f) => {
-                f.is_world_closed()
+                f.is_world_closed_for(frame)
             }
-            ModalFormula::And(fs) | ModalFormula::Or(fs) => fs.iter().all(|f| f.is_world_closed()),
+            ModalFormula::And(fs) | ModalFormula::Or(fs) => {
+                fs.iter().all(|f| f.is_world_closed_for(frame))
+            }
             ModalFormula::Implies(a, b) | ModalFormula::Iff(a, b) => {
-                a.is_world_closed() && b.is_world_closed()
+                a.is_world_closed_for(frame) && b.is_world_closed_for(frame)
             }
         }
     }
@@ -270,6 +273,7 @@ fn fmt_eref(e: &EntityRef, module: &KripkeModule) -> String {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct KripkeModule {
     pub name: String,
+    pub frame: FrameKind,
     pub bibliography: Bibliography,
     pub source_files: Vec<String>,
     pub entities: IndexMap<String, SymbolInfo>,

@@ -72,6 +72,44 @@ impl Term {
     }
 }
 
+/// Alethic Kripke modal frame kind (`إطار: K | T | K4 | S4 | S5`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum FrameKind {
+    /// Basic normal modal logic K (no frame restrictions on `acc`)
+    K,
+    /// Reflexive alethic frame T (`□φ → φ`)
+    T,
+    /// Transitive frame K4 (`□φ → □□φ`)
+    K4,
+    /// Reflexive + transitive frame S4
+    S4,
+    /// Equivalence / universal alethic frame S5 (Avicennan–Razi metaphysical necessity, default)
+    #[default]
+    S5,
+}
+
+impl FrameKind {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            FrameKind::K => "K",
+            FrameKind::T => "T",
+            FrameKind::K4 => "K4",
+            FrameKind::S4 => "S4",
+            FrameKind::S5 => "S5",
+        }
+    }
+
+    pub fn arabic_name(self) -> &'static str {
+        match self {
+            FrameKind::K => "إطار K (أساسي بلا انعكاس)",
+            FrameKind::T => "إطار T (انعكاسي)",
+            FrameKind::K4 => "إطار K4 (متعدٍّ)",
+            FrameKind::S4 => "إطار S4 (انعكاسي متعدٍّ)",
+            FrameKind::S5 => "إطار S5 (الضرورة العقلية السينوية–الرازية)",
+        }
+    }
+}
+
 /// Bibliographic metadata attached to a `.mntq` text.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Bibliography {
@@ -80,6 +118,7 @@ pub struct Bibliography {
     pub matn: Option<String>,
     pub sharh: Option<String>,
     pub hashiya: Option<String>,
+    pub frame: Option<FrameKind>,
     pub original_texts: Vec<SpannedString>,
 }
 
@@ -409,6 +448,13 @@ pub enum Formula {
         inner: Box<Formula>,
         span: Span,
     },
+    /// Relation rule used inside a `تقييد` qualification (`قاعدة علاقة (تعدّي): [علاقة]`)
+    RelationRuleFormula {
+        property: RelationProperty,
+        relation: Term,
+        target_relation: Option<Term>,
+        span: Span,
+    },
 }
 
 impl Formula {
@@ -427,7 +473,8 @@ impl Formula {
             | Formula::Conjunction { span, .. }
             | Formula::Negation { span, .. }
             | Formula::Modal { span, .. }
-            | Formula::Exception { span, .. } => *span,
+            | Formula::Exception { span, .. }
+            | Formula::RelationRuleFormula { span, .. } => *span,
         }
     }
 }

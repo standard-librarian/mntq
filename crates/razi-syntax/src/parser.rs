@@ -246,6 +246,30 @@ impl<'a> Parser<'a> {
                 bib.hashiya = Some(text);
                 Ok(true)
             }
+            "اطار" => {
+                self.advance();
+                self.advance();
+                let (text, sp) = self.read_rest_of_line_text();
+                let norm = normalize_arabic(&text).to_uppercase();
+                let fk = match norm.as_str() {
+                    "K" | "ك" => FrameKind::K,
+                    "T" | "ت" | "انعكاسي" => FrameKind::T,
+                    "K4" | "ك4" | "متعدي" | "متعد" => FrameKind::K4,
+                    "S4" | "س4" => FrameKind::S4,
+                    "S5" | "س5" => FrameKind::S5,
+                    _ => {
+                        return Err(SyntaxError::parse(
+                            self.file_name,
+                            self.src,
+                            sp,
+                            format!("إطار موجه غير معروف '{text}'؛ المتاح: K, T, K4, S4, S5"),
+                            "استخدم أحد الأطر: K أو T أو K4 أو S4 أو S5",
+                        ));
+                    }
+                };
+                bib.frame = Some(fk);
+                Ok(true)
+            }
             "استيراد" => {
                 let start = self.advance().span;
                 self.advance(); // :
@@ -762,7 +786,28 @@ impl<'a> Parser<'a> {
                 if matches!(self.peek().kind, TokenKind::Colon) {
                     self.advance();
                 }
-                let qualification = self.parse_formula()?;
+                let qualification = if self.peek_word_norm().as_deref() == Some("قاعدة")
+                    && self.peek_n_word_norm(1).as_deref() == Some("علاقة")
+                {
+                    let Item::RelationRule {
+                        property,
+                        relation,
+                        target_relation,
+                        span: rspan,
+                        ..
+                    } = self.parse_relation_rule(None)?
+                    else {
+                        unreachable!()
+                    };
+                    Formula::RelationRuleFormula {
+                        property,
+                        relation,
+                        target_relation,
+                        span: rspan,
+                    }
+                } else {
+                    self.parse_formula()?
+                };
                 let span = start.merge(qualification.span());
                 Ok(Item::Directive {
                     directive: DirectiveKind::Taqyid {

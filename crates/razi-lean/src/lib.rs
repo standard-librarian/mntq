@@ -5,7 +5,10 @@ use razi_ir::{
     EntityId, EntityRef, KripkeModule, LoweredDirectiveKind, ModalFormula, NamedAssertion,
     NamedClaim, PredId, RelId, VarId,
 };
-use razi_smt::{ConsistencyReport, FiniteKripkeModel, ManReport, SmtEngine, TaqyidReport, ValidityReport};
+use razi_smt::{
+    ConsistencyReport, FiniteKripkeModel, ManReport, SmtEngine, TaqyidReport, ValidityReport,
+};
+use razi_syntax::FrameKind;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
@@ -151,19 +154,19 @@ pub fn emit_formula_lean(
             let wv = format!("w_{}", *w_counter);
             *w_counter += 1;
             let body = emit_formula_lean(module, inner, &wv, w_counter);
-            format!("(Necessary (F := F) (fun ({wv} : F.World) => {body}))")
+            format!("(NecessaryAt F {world_var} (fun ({wv} : F.World) => {body}))")
         }
         ModalFormula::Perpetual(inner) => {
             let wv = format!("w_{}", *w_counter);
             *w_counter += 1;
             let body = emit_formula_lean(module, inner, &wv, w_counter);
-            format!("(Perpetual (F := F) (fun ({wv} : F.World) => {body}))")
+            format!("(PerpetualAt F {world_var} (fun ({wv} : F.World) => {body}))")
         }
         ModalFormula::Diamond(inner) => {
             let wv = format!("w_{}", *w_counter);
             *w_counter += 1;
             let body = emit_formula_lean(module, inner, &wv, w_counter);
-            format!("(GeneralPossible (F := F) (fun ({wv} : F.World) => {body}))")
+            format!("(GeneralPossibleAt F {world_var} (fun ({wv} : F.World) => {body}))")
         }
         ModalFormula::Actual(inner) => {
             let wv = format!("w_{}", *w_counter);
@@ -206,18 +209,53 @@ fn eref_lean(module: &KripkeModule, eref: &EntityRef) -> String {
     }
 }
 
-/// Emit a concrete Lean 4 `Model (finiteFrame W E ...)` from a Z3-synthesized `FiniteKripkeModel`.
+fn bool_matrix_expr(mat: &[Vec<bool>], a_var: &str, b_var: &str) -> String {
+    let mut pairs = Vec::new();
+    for (i, row) in mat.iter().enumerate() {
+        for (j, &val) in row.iter().enumerate() {
+            if val {
+                pairs.push(format!("({a_var}.val == {i} && {b_var}.val == {j})"));
+            }
+        }
+    }
+    if pairs.is_empty() {
+        "false".to_string()
+    } else {
+        pairs.join(" || ")
+    }
+}
+
+fn frame_prop_lean(frame: FrameKind) -> Option<&'static str> {
+    match frame {
+        FrameKind::K => None,
+        FrameKind::T => Some("FrameT"),
+        FrameKind::K4 => Some("FrameK4"),
+        FrameKind::S4 => Some("FrameS4"),
+        FrameKind::S5 => Some("FrameS5"),
+    }
+}
+
+fn emit_finite_frame_def(frame_def_name: &str, model: &FiniteKripkeModel) -> String {
+    let w = model.num_worlds;
+    let e = model.num_entities;
+    let acc_expr = bool_matrix_expr(&model.acc, "w1", "w2");
+    let temp_expr = bool_matrix_expr(&model.temp, "w1", "w2");
+    format!(
+        "def {frame_def_name} : KripkeFrame :=\n  finiteFrame {w} {e} (by decide) (by decide)\n    (fun w1 w2 => {acc_expr})\n    (fun w1 w2 => {temp_expr})\n    (by decide) (by decide)\n"
+    )
+}
+
+/// Emit a concrete Lean 4 `Model <frame_def_name>` from a Z3/cvc5-synthesized `FiniteKripkeModel`.
 fn emit_finite_model_def(
-    def_name: &str,
+    frame_def_name: &str,
+    model_def_name: &str,
     module: &KripkeModule,
     model: &FiniteKripkeModel,
 ) -> String {
-    let w = model.num_worlds;
     let e = model.num_entities;
-    let mut out = String::new();
-    out.push_str(&format!(
-        "def {def_name} : Model (finiteFrame {w} {e} (by decide) (by decide)) where\n"
-    ));
+    let mut out = emit_finite_frame_def(frame_def_name, model);
+    out.push('\n');
+    out.push_str(&format!("def {model_def_name} : Model {frame_def_name} where\n"));
 
     for info in module.entities.values() {
         let d_idx = model
@@ -287,8 +325,26 @@ fn emit_finite_model_def(
     out
 }
 
-/// Deterministically transpile a lowered `KripkeModule` + verified Z3 consistency/countermodels
-/// into a self-contained compiling Lean 4 module under `namespace Razi.Texts.<Name>`.
+fn emit_frame_proof_term(frame: FrameKind, frame_def: &str) -> Option<String> {
+    match frame {
+        FrameKind::K => None,
+        FrameKind::T => Some(format!(
+            "⟨by dsimp [{frame_def}, finiteFrame]; decide, by dsimp [{frame_def}, finiteFrame]; decide⟩"
+        )),
+        FrameKind::K4 => Some(format!(
+            "⟨by dsimp [{frame_def}, finiteFrame]; decide⟩"
+        )),
+        FrameKind::S4 => Some(format!(
+            "⟨by dsimp [{frame_def}, finiteFrame]; decide, by dsimp [{frame_def}, finiteFrame]; decide, by dsimp [{frame_def}, finiteFrame]; decide⟩"
+        )),
+        FrameKind::S5 => Some(format!(
+            "⟨by dsimp [{frame_def}, finiteFrame]; decide⟩"
+        )),
+    }
+}
+
+/// Deterministically transpile a lowered `KripkeModule` + verified Z3/cvc5 consistency/countermodels
+/// into a zero-warning Lean 4.38 `module` under `namespace Razi.Texts.<Name>`.
 pub fn export_module_to_lean(
     module: &KripkeModule,
     lean_namespace: &str,
@@ -338,13 +394,16 @@ pub fn export_module_to_lean(
     }
 
     let mut code = String::new();
-    code.push_str("import Razi.Core\n");
+    code.push_str("module\n\n");
+    code.push_str("public import Razi.Core\n");
+    code.push_str("import Razi.Tactic\n");
     code.push_str("import Mathlib.Tactic.Tauto\n");
     code.push_str("import Aesop\n\n");
     code.push_str("set_option linter.unusedSimpArgs false\n");
     code.push_str("set_option linter.unusedTactic false\n");
     code.push_str("set_option linter.unreachableTactic false\n");
     code.push_str("set_option linter.unusedVariables false\n\n");
+    code.push_str("@[expose] public section\n\n");
     code.push_str("open Razi.Core\n\n");
 
     // Bibliographic & epistemic header comment
@@ -365,7 +424,12 @@ pub fn export_module_to_lean(
     if let Some(h) = &module.bibliography.hashiya {
         code.push_str(&format!("- **الحاشية:** {h}\n"));
     }
-    code.push_str("\n**Epistemic Notice:** Formal validity verified relative to explicit premise hypotheses below. Zero `sorry`, zero custom global `axiom`s.\n");
+    code.push_str(&format!(
+        "- **الإطار الموجه:** `{}` ({})\n",
+        module.frame.as_str(),
+        module.frame.arabic_name()
+    ));
+    code.push_str("\n**Epistemic Notice:** Formal validity verified relative to explicit premise hypotheses and modal frame assumptions below. Zero `sorry`, zero custom global `axiom`s.\n");
     code.push_str("-/\n\n");
     code.push_str(&format!("namespace {lean_namespace}\n\n"));
 
@@ -429,10 +493,16 @@ pub fn export_module_to_lean(
 
     let mut theorem_names = Vec::new();
     let mut theorem_audits = Vec::new();
+    let modal_simp_defs = "NecessaryAt, Necessary, PerpetualAt, Perpetual, GeneralPossibleAt, GeneralPossible, SpecialPossible, Actual, Impossible";
 
     // 1. Emit Lean 4 Consistency Model Theorem (Mandatory Consistency Gate)
     if let Some(ref cons_model) = consistency.model {
-        code.push_str(&emit_finite_model_def("consistencyModel", module, cons_model));
+        code.push_str(&emit_finite_model_def(
+            "consistencyFrame",
+            "consistencyModel",
+            module,
+            cons_model,
+        ));
         code.push('\n');
         let all_prems_prop = if prem_def_names.is_empty() {
             "True".to_string()
@@ -444,20 +514,26 @@ pub fn export_module_to_lean(
                 .join(" ∧ ")
         };
         let all_prems_simp: Vec<String> = prem_def_names.iter().map(|(n, _)| n.clone()).collect();
-        let w = cons_model.num_worlds;
-        let e = cons_model.num_entities;
-        code.push_str("/-- بوابة الاتساق الإلزامية (فحص الاتساق): المقدمات متسقة ولها نموذج كريبكي منتهٍ متحقق. -/\n");
-        code.push_str(&format!(
-            "theorem premises_consistent :\n    ∃ (F : KripkeFrame) (M : Model F), {all_prems_prop} := by\n"
-        ));
-        code.push_str(&format!(
-            "  refine ⟨finiteFrame {w} {e} (by decide) (by decide), consistencyModel, ?_⟩\n"
-        ));
+        code.push_str("/-- بوابة الاتساق الإلزامية (فحص الاتساق): المقدمات متسقة ولها نموذج كريبكي منتهٍ متحقق في الإطار المحدد. -/\n");
+        if let Some(fprop) = frame_prop_lean(module.frame) {
+            let fproof = emit_frame_proof_term(module.frame, "consistencyFrame").unwrap();
+            code.push_str(&format!(
+                "theorem premises_consistent :\n    ∃ (F : KripkeFrame) (_ : {fprop} F) (M : Model F), {all_prems_prop} := by\n"
+            ));
+            code.push_str(&format!(
+                "  refine ⟨consistencyFrame, {fproof}, consistencyModel, ?_⟩\n"
+            ));
+        } else {
+            code.push_str(&format!(
+                "theorem premises_consistent :\n    ∃ (F : KripkeFrame) (M : Model F), {all_prems_prop} := by\n"
+            ));
+            code.push_str("  refine ⟨consistencyFrame, consistencyModel, ?_⟩\n");
+        }
         if all_prems_simp.is_empty() {
             code.push_str("  trivial\n\n");
         } else {
             code.push_str(&format!(
-                "  simp only [consistencyModel, finiteFrame, {}, Necessary, Perpetual, GeneralPossible, SpecialPossible, Actual, Impossible]\n",
+                "  simp only [consistencyModel, consistencyFrame, finiteFrame, {}, {modal_simp_defs}]\n",
                 all_prems_simp.join(", ")
             ));
             code.push_str("  repeat' apply And.intro\n");
@@ -471,7 +547,6 @@ pub fn export_module_to_lean(
     for (idx, (claim, vr)) in validity_reports.iter().enumerate() {
         let claim_def = format!("claim_{idx}");
         if vr.valid {
-            // Only bind the premises actually used (or all premises if core was empty) as explicit hypotheses!
             let used_prems: Vec<&(String, &NamedAssertion)> = prem_def_names
                 .iter()
                 .filter(|(_, a)| vr.premises_used.contains(&a.arabic_label))
@@ -484,12 +559,16 @@ pub fn export_module_to_lean(
 
             let thm_name = format!("claim_{idx}_valid");
             code.push_str(&format!(
-                "/-- إثبات اللزوم الصوري للدعوى [{}] بناءً على المقدمات الصريحة المستعملة فقط. -/\n",
-                claim.arabic_label
+                "/-- إثبات اللزوم الصوري للدعوى [{}] بناءً على الإطار `{}` والمقدمات الصريحة المستعملة فقط. -/\n",
+                claim.arabic_label,
+                module.frame.as_str()
             ));
             code.push_str(&format!(
                 "theorem {thm_name} {{F : KripkeFrame}} (M : Model F)\n"
             ));
+            if let Some(fprop) = frame_prop_lean(module.frame) {
+                code.push_str(&format!("    (hFrame : {fprop} F)\n"));
+            }
             for (pdef, a) in &bound_prems {
                 code.push_str(&format!(
                     "    (h_{pdef} : {pdef} M) -- [{}]\n",
@@ -497,17 +576,10 @@ pub fn export_module_to_lean(
                 ));
             }
             code.push_str(&format!("    : {claim_def} M := by\n"));
+
             let mut simp_items: Vec<String> =
                 bound_prems.iter().map(|(n, _)| n.clone()).collect();
             simp_items.push(claim_def.clone());
-            simp_items.extend([
-                "Necessary".into(),
-                "Perpetual".into(),
-                "GeneralPossible".into(),
-                "SpecialPossible".into(),
-                "Actual".into(),
-                "Impossible".into(),
-            ]);
             let hyp_info: Vec<(String, bool)> = bound_prems
                 .iter()
                 .map(|(pdef, a)| (format!("h_{pdef}"), is_box_forall(&a.formula)))
@@ -517,7 +589,13 @@ pub fn export_module_to_lean(
                 .values()
                 .map(|info| format!("M.{}", info.lean_name))
                 .collect();
-            emit_proof_tactics(&mut code, &simp_items, &hyp_info, &entity_exprs);
+            emit_proof_tactics(
+                &mut code,
+                module.frame,
+                &simp_items,
+                &hyp_info,
+                &entity_exprs,
+            );
 
             theorem_names.push(format!("{lean_namespace}.{thm_name}"));
             theorem_audits.push(ExportedTheoremAudit {
@@ -533,9 +611,10 @@ pub fn export_module_to_lean(
             });
         } else if let Some(ref cm) = vr.countermodel {
             countermodel_count += 1;
+            let cf_def = format!("naqd_frame_{idx}");
             let cm_def = format!("naqd_countermodel_{idx}");
             let cm_thm = format!("naqd_claim_{idx}_refuted");
-            code.push_str(&emit_finite_model_def(&cm_def, module, cm));
+            code.push_str(&emit_finite_model_def(&cf_def, &cm_def, module, cm));
             code.push('\n');
             let all_prems_prop = if prem_def_names.is_empty() {
                 "True".to_string()
@@ -546,22 +625,28 @@ pub fn export_module_to_lean(
                     .collect::<Vec<_>>()
                     .join(" ∧ ")
             };
-            let mut simp_items: Vec<String> = prem_def_names.iter().map(|(n, _)| n.clone()).collect();
+            let mut simp_items: Vec<String> =
+                prem_def_names.iter().map(|(n, _)| n.clone()).collect();
             simp_items.push(claim_def.clone());
-            let w = cm.num_worlds;
-            let e = cm.num_entities;
             code.push_str(&format!(
-                "/-- نقض آلي (نموذج كريبكي مضاد): تحقق جميع المقدمات مع بطلان الدعوى [{}]. -/\n",
+                "/-- نقض آلي (نموذج كريبكي مضاد في الإطار `{}`): تحقق جميع المقدمات مع بطلان الدعوى [{}]. -/\n",
+                module.frame.as_str(),
                 claim.arabic_label
             ));
+            if let Some(fprop) = frame_prop_lean(module.frame) {
+                let fproof = emit_frame_proof_term(module.frame, &cf_def).unwrap();
+                code.push_str(&format!(
+                    "theorem {cm_thm} :\n    ∃ (F : KripkeFrame) (_ : {fprop} F) (M : Model F), ({all_prems_prop}) ∧ ¬ {claim_def} M := by\n"
+                ));
+                code.push_str(&format!("  refine ⟨{cf_def}, {fproof}, {cm_def}, ?_⟩\n"));
+            } else {
+                code.push_str(&format!(
+                    "theorem {cm_thm} :\n    ∃ (F : KripkeFrame) (M : Model F), ({all_prems_prop}) ∧ ¬ {claim_def} M := by\n"
+                ));
+                code.push_str(&format!("  refine ⟨{cf_def}, {cm_def}, ?_⟩\n"));
+            }
             code.push_str(&format!(
-                "theorem {cm_thm} :\n    ∃ (F : KripkeFrame) (M : Model F), ({all_prems_prop}) ∧ ¬ {claim_def} M := by\n"
-            ));
-            code.push_str(&format!(
-                "  refine ⟨finiteFrame {w} {e} (by decide) (by decide), {cm_def}, ?_⟩\n"
-            ));
-            code.push_str(&format!(
-                "  simp only [{cm_def}, finiteFrame, {}, Necessary, Perpetual, GeneralPossible, SpecialPossible, Actual, Impossible]\n",
+                "  simp only [{cm_def}, {cf_def}, finiteFrame, {}, {modal_simp_defs}]\n",
                 simp_items.join(", ")
             ));
             code.push_str("  repeat' apply And.intro\n");
@@ -583,9 +668,10 @@ pub fn export_module_to_lean(
     for (dir_idx, dropped_canon, mr) in &man_reports {
         if let Some(ref cm) = mr.countermodel {
             countermodel_count += 1;
+            let cf_def = format!("man_frame_{dir_idx}");
             let cm_def = format!("man_countermodel_{dir_idx}");
             let cm_thm = format!("man_sanad_{dir_idx}");
-            code.push_str(&emit_finite_model_def(&cm_def, module, cm));
+            code.push_str(&emit_finite_model_def(&cf_def, &cm_def, module, cm));
             code.push('\n');
 
             let kept_prems: Vec<&(String, &NamedAssertion)> = prem_def_names
@@ -609,20 +695,24 @@ pub fn export_module_to_lean(
             };
             let mut simp_items: Vec<String> = kept_prems.iter().map(|(n, _)| n.clone()).collect();
             simp_items.push(claim_def.clone());
-            let w = cm.num_worlds;
-            let e = cm.num_entities;
             code.push_str(&format!(
                 "/-- سند المنع على المقدمة [{}] عن الدعوى [{}]: نموذج كريبكي منتهٍ متحقق في نواة Lean 4. -/\n",
                 mr.dropped_premise_arabic, mr.claim_arabic
             ));
+            if let Some(fprop) = frame_prop_lean(module.frame) {
+                let fproof = emit_frame_proof_term(module.frame, &cf_def).unwrap();
+                code.push_str(&format!(
+                    "theorem {cm_thm} :\n    ∃ (F : KripkeFrame) (_ : {fprop} F) (M : Model F), ({kept_prop}) ∧ ¬ {claim_def} M := by\n"
+                ));
+                code.push_str(&format!("  refine ⟨{cf_def}, {fproof}, {cm_def}, ?_⟩\n"));
+            } else {
+                code.push_str(&format!(
+                    "theorem {cm_thm} :\n    ∃ (F : KripkeFrame) (M : Model F), ({kept_prop}) ∧ ¬ {claim_def} M := by\n"
+                ));
+                code.push_str(&format!("  refine ⟨{cf_def}, {cm_def}, ?_⟩\n"));
+            }
             code.push_str(&format!(
-                "theorem {cm_thm} :\n    ∃ (F : KripkeFrame) (M : Model F), ({kept_prop}) ∧ ¬ {claim_def} M := by\n"
-            ));
-            code.push_str(&format!(
-                "  refine ⟨finiteFrame {w} {e} (by decide) (by decide), {cm_def}, ?_⟩\n"
-            ));
-            code.push_str(&format!(
-                "  simp only [{cm_def}, finiteFrame, {}, Necessary, Perpetual, GeneralPossible, SpecialPossible, Actual, Impossible]\n",
+                "  simp only [{cm_def}, {cf_def}, finiteFrame, {}, {modal_simp_defs}]\n",
                 simp_items.join(", ")
             ));
             code.push_str("  repeat' apply And.intro\n");
@@ -652,25 +742,32 @@ pub fn export_module_to_lean(
             .collect();
 
         if let Some(ref cons_m) = tr.consistency_after_repair.model {
+            let cf_def = format!("taqyid_frame_{dir_idx}");
             let cm_def = format!("taqyid_consistencyModel_{dir_idx}");
             let cm_thm = format!("taqyid_consistent_{dir_idx}");
-            code.push_str(&emit_finite_model_def(&cm_def, module, cons_m));
+            code.push_str(&emit_finite_model_def(&cf_def, &cm_def, module, cons_m));
             code.push('\n');
-            let mut prop_parts: Vec<String> = kept_prems.iter().map(|(n, _)| format!("{n} M")).collect();
+            let mut prop_parts: Vec<String> =
+                kept_prems.iter().map(|(n, _)| format!("{n} M")).collect();
             prop_parts.push(format!("{repair_def} M"));
             let mut simp_items: Vec<String> = kept_prems.iter().map(|(n, _)| n.clone()).collect();
             simp_items.push(repair_def.clone());
-            let w = cons_m.num_worlds;
-            let e = cons_m.num_entities;
+            if let Some(fprop) = frame_prop_lean(module.frame) {
+                let fproof = emit_frame_proof_term(module.frame, &cf_def).unwrap();
+                code.push_str(&format!(
+                    "theorem {cm_thm} :\n    ∃ (F : KripkeFrame) (_ : {fprop} F) (M : Model F), {} := by\n",
+                    prop_parts.join(" ∧ ")
+                ));
+                code.push_str(&format!("  refine ⟨{cf_def}, {fproof}, {cm_def}, ?_⟩\n"));
+            } else {
+                code.push_str(&format!(
+                    "theorem {cm_thm} :\n    ∃ (F : KripkeFrame) (M : Model F), {} := by\n",
+                    prop_parts.join(" ∧ ")
+                ));
+                code.push_str(&format!("  refine ⟨{cf_def}, {cm_def}, ?_⟩\n"));
+            }
             code.push_str(&format!(
-                "theorem {cm_thm} :\n    ∃ (F : KripkeFrame) (M : Model F), {} := by\n",
-                prop_parts.join(" ∧ ")
-            ));
-            code.push_str(&format!(
-                "  refine ⟨finiteFrame {w} {e} (by decide) (by decide), {cm_def}, ?_⟩\n"
-            ));
-            code.push_str(&format!(
-                "  simp only [{cm_def}, finiteFrame, {}, Necessary, Perpetual, GeneralPossible, SpecialPossible, Actual, Impossible]\n",
+                "  simp only [{cm_def}, {cf_def}, finiteFrame, {}, {modal_simp_defs}]\n",
                 simp_items.join(", ")
             ));
             code.push_str("  repeat' apply And.intro\n");
@@ -689,7 +786,11 @@ pub fn export_module_to_lean(
             let used_kept: Vec<&(String, &NamedAssertion)> = kept_prems
                 .iter()
                 .copied()
-                .filter(|(_, a)| tr.validity_after_repair.premises_used.contains(&a.arabic_label))
+                .filter(|(_, a)| {
+                    tr.validity_after_repair
+                        .premises_used
+                        .contains(&a.arabic_label)
+                })
                 .collect();
             let bound_kept = if used_kept.is_empty() {
                 kept_prems.clone()
@@ -704,6 +805,9 @@ pub fn export_module_to_lean(
             code.push_str(&format!(
                 "theorem {thm_name} {{F : KripkeFrame}} (M : Model F)\n"
             ));
+            if let Some(fprop) = frame_prop_lean(module.frame) {
+                code.push_str(&format!("    (hFrame : {fprop} F)\n"));
+            }
             for (pdef, a) in &bound_kept {
                 code.push_str(&format!(
                     "    (h_{pdef} : {pdef} M) -- [{}]\n",
@@ -716,14 +820,6 @@ pub fn export_module_to_lean(
                 bound_kept.iter().map(|(n, _)| n.clone()).collect();
             simp_items.push(repair_def.clone());
             simp_items.push(claim_def.clone());
-            simp_items.extend([
-                "Necessary".into(),
-                "Perpetual".into(),
-                "GeneralPossible".into(),
-                "SpecialPossible".into(),
-                "Actual".into(),
-                "Impossible".into(),
-            ]);
             let mut hyp_info: Vec<(String, bool)> = bound_kept
                 .iter()
                 .map(|(pdef, a)| (format!("h_{pdef}"), is_box_forall(&a.formula)))
@@ -734,7 +830,13 @@ pub fn export_module_to_lean(
                 .values()
                 .map(|info| format!("M.{}", info.lean_name))
                 .collect();
-            emit_proof_tactics(&mut code, &simp_items, &hyp_info, &entity_exprs);
+            emit_proof_tactics(
+                &mut code,
+                module.frame,
+                &simp_items,
+                &hyp_info,
+                &entity_exprs,
+            );
             theorem_names.push(format!("{lean_namespace}.{thm_name}"));
         }
     }
@@ -746,9 +848,11 @@ pub fn export_module_to_lean(
     for tn in &theorem_names {
         code.push_str(&format!("#print axioms {tn}\n"));
     }
+    code.push_str("\nend\n");
 
     let premises_markdown = build_premises_markdown(
         lean_namespace,
+        module.frame,
         &consistency,
         &theorem_audits,
         countermodel_count,
@@ -777,42 +881,98 @@ fn is_box_forall(f: &ModalFormula) -> bool {
 
 fn emit_proof_tactics(
     code: &mut String,
+    frame: FrameKind,
     simp_items: &[String],
     hyp_info: &[(String, bool)],
     entity_exprs: &[String],
 ) {
-    code.push_str(&format!(
-        "  simp only [{}] at *\n",
-        simp_items.join(", ")
-    ));
+    let mut all_simp = simp_items.to_vec();
+    all_simp.extend([
+        "NecessaryAt".into(),
+        "Necessary".into(),
+        "PerpetualAt".into(),
+        "Perpetual".into(),
+        "GeneralPossibleAt".into(),
+        "GeneralPossible".into(),
+        "SpecialPossible".into(),
+        "Actual".into(),
+        "Impossible".into(),
+    ]);
+    code.push_str(&format!("  simp only [{}] at *\n", all_simp.join(", ")));
     code.push_str("  classical\n");
     code.push_str("  have _w0 : F.World := F.w0\n");
     code.push_str("  obtain ⟨_e0⟩ := F.nonempty_entity\n");
+    code.push_str("  have _hTempRefl := F.temp_refl\n");
+    code.push_str("  have _hTempTrans := F.temp_trans\n");
+    match frame {
+        FrameKind::K => {}
+        FrameKind::T => {
+            code.push_str("  have _hAccRefl := hFrame.acc_refl\n");
+            code.push_str("  have _hTempSubAcc := hFrame.temp_sub_acc\n");
+        }
+        FrameKind::K4 => {
+            code.push_str("  have _hAccTrans := hFrame.acc_trans\n");
+        }
+        FrameKind::S4 => {
+            code.push_str("  have _hAccRefl := hFrame.acc_refl\n");
+            code.push_str("  have _hAccTrans := hFrame.acc_trans\n");
+            code.push_str("  have _hTempSubAcc := hFrame.temp_sub_acc\n");
+        }
+        FrameKind::S5 => {
+            // Rewrite `F.acc _ _` to `True` everywhere in S5 so all modal quantifiers simplify cleanly!
+            code.push_str("  have _hAccUniv := hFrame.acc_univ\n");
+            code.push_str("  simp only [_hAccUniv, true_imp_iff, true_and] at *\n");
+        }
+    }
 
-    // Build exact-arity ground Herbrand instantiation lines (no partial ∀ applications!)
+    // Bind named entity constants via `let` (definitionally equal to `M.e_i`) so `razi_saturate` matches them!
+    for (idx, e) in entity_exprs.iter().enumerate() {
+        code.push_str(&format!("  let _ent_{idx} : F.Entity := {e}\n"));
+    }
+
+    // Build exact-arity ground Herbrand instantiation branch
     let mut herbrand_steps = vec!["intro _w".to_string()];
+    if frame != FrameKind::S5 {
+        herbrand_steps.push("try intro _hacc".to_string());
+    }
     let mut hb_idx = 0usize;
     for (h, takes_entity) in hyp_info {
         if *takes_entity {
             for e in entity_exprs {
-                herbrand_steps.push(format!("try have _hb_{hb_idx} := {h} _w {e}"));
+                if frame == FrameKind::S5 {
+                    herbrand_steps.push(format!("try have _hb_{hb_idx} := {h} _w {e}"));
+                } else {
+                    herbrand_steps.push(format!("try have _hb_{hb_idx} := {h} _w _hacc {e}"));
+                }
                 hb_idx += 1;
             }
-            herbrand_steps.push(format!("try have _hb_{hb_idx} := {h} _w _e0"));
+            if frame == FrameKind::S5 {
+                herbrand_steps.push(format!("try have _hb_{hb_idx} := {h} _w _e0"));
+            } else {
+                herbrand_steps.push(format!("try have _hb_{hb_idx} := {h} _w _hacc _e0"));
+            }
+            hb_idx += 1;
+        } else if frame == FrameKind::S5 {
+            herbrand_steps.push(format!("try have _hb_{hb_idx} := {h} _w"));
             hb_idx += 1;
         } else {
-            herbrand_steps.push(format!("try have _hb_{hb_idx} := {h} _w"));
+            herbrand_steps.push(format!("try have _hb_{hb_idx} := {h} _w _hacc"));
             hb_idx += 1;
         }
     }
     for (h, _) in hyp_info {
         herbrand_steps.push(format!("try clear {h}"));
     }
-    herbrand_steps.push("first | { aesop; done } | { grind } | { simp_all; first | { aesop; done } | { grind } } | { tauto }".to_string());
+    herbrand_steps.push(
+        "first | { aesop; done } | { grind } | { simp_all; first | { aesop; done } | { grind } } | { tauto }"
+            .to_string(),
+    );
 
     code.push_str("  first\n");
     code.push_str("  | { grind }\n");
-    code.push_str("  | { by_contra _h_neg; simp only [Classical.not_forall, not_exists, Classical.not_imp, Classical.not_not] at *; first | { grind } | { aesop; done } }\n");
+    code.push_str("  | { apply Classical.byContradiction; intro _h_neg; simp only [Classical.not_forall, not_exists, Classical.not_imp, Classical.not_not] at *; first | { grind } | { aesop; done } }\n");
+    // Multi-round Skolemization + relational transitivity (*Qiyas al-Musawah*) saturation!
+    code.push_str("  | { repeat intro; razi_saturate; first | { razi_close_exists } | { grind } | { aesop; done } | { tauto } }\n");
     code.push_str(&format!("  | {{ {} }}\n", herbrand_steps.join("; ")));
     code.push_str("  | { aesop; done }\n");
     code.push_str("  | { tauto }\n\n");
@@ -820,14 +980,22 @@ fn emit_proof_tactics(
 
 fn build_premises_markdown(
     ns: &str,
+    frame: FrameKind,
     consistency: &ConsistencyReport,
     audits: &[ExportedTheoremAudit],
     countermodel_count: usize,
     taqyid_count: usize,
 ) -> String {
     let mut md = String::new();
-    md.push_str(&format!("## جدول المقدمات المستعملة (Premises Used) — `{ns}`\n\n"));
-    md.push_str("> **ميثاق معرفي:** التحقق في Lean 4 يثبت **الصحة الصورية** (الاستلزام المنطقي من المقدمات المصرَّح بها) ولا يثبت صدق المقدمات الكلامية أو الميتافيزيقية بصورة مطلقة.\n\n");
+    md.push_str(&format!(
+        "## جدول المقدمات المستعملة (Premises Used) — `{ns}`\n\n"
+    ));
+    md.push_str("> **ميثاق معرفي:** التحقق في Lean 4 يثبت **الصحة الصورية** (الاستلزام المنطقي من المقدمات المصرَّح بها وضمن الإطار الموجه المحدد) ولا يثبت صدق المقدمات الكلامية أو الميتافيزيقية بصورة مطلقة.\n\n");
+    md.push_str(&format!(
+        "- **الإطار الموجه (`إطار`):** `{}` ({})\n",
+        frame.as_str(),
+        frame.arabic_name()
+    ));
     md.push_str(&format!(
         "- **فحص الاتساق (`فحص الاتساق`):** {}\n",
         if consistency.consistent {
@@ -871,7 +1039,6 @@ fn build_premises_markdown(
 
 /// Run `lake build` in `lean_dir`, parse `#print axioms` output, and fail on ANY `sorryAx` or custom axiom.
 pub fn verify_lean_project(lean_dir: &Path) -> Result<LakeVerifyReport, LeanError> {
-    // Also statically scan all `.lean` files under `lean_dir/Razi` for forbidden `sorry` or `axiom ` declarations!
     let razi_dir = lean_dir.join("Razi");
     scan_for_forbidden_lean_tokens(&razi_dir)?;
 
@@ -952,7 +1119,6 @@ fn parse_axiom_line(
     forbidden: &mut Vec<String>,
 ) {
     let trimmed = line.trim();
-    // Strip optional `file:line:col: ` prefix
     let payload = if let Some(idx) = trimmed.find('\'') {
         &trimmed[idx..]
     } else {
@@ -1026,7 +1192,11 @@ fn scan_for_forbidden_lean_tokens(dir: &Path) -> Result<(), LeanError> {
                 if line.is_empty() {
                     continue;
                 }
-                if line.starts_with("axiom ") || line.contains(" sorry") || line == "sorry" || line.contains("sorryAx") {
+                if line.starts_with("axiom ")
+                    || line.contains(" sorry")
+                    || line == "sorry"
+                    || line.contains("sorryAx")
+                {
                     return Err(LeanError::EpistemicAuditFailed {
                         reason: format!(
                             "عُثر على `sorry` أو `axiom` ممنوع في {}:{}",
@@ -1061,6 +1231,7 @@ mod tests {
         let engine = SmtEngine::default();
         let bundle = export_module_to_lean(&module, "Razi.Texts.Mini", &engine).unwrap();
         assert!(bundle.consistency.consistent);
+        assert!(bundle.lean_code.starts_with("module\n"));
         assert!(bundle.lean_code.contains("theorem premises_consistent"));
         assert!(bundle.lean_code.contains("theorem claim_0_valid"));
         assert!(bundle.lean_code.contains("theorem man_sanad_0"));

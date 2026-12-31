@@ -104,6 +104,10 @@ fn parse_one(tokens: &[String], pos: &mut usize) -> Option<SExpr> {
 pub struct FiniteKripkeModel {
     pub num_worlds: usize,
     pub num_entities: usize,
+    /// Alethic accessibility relation `[w1][w2] -> bool`
+    pub acc: Vec<Vec<bool>>,
+    /// Temporal/perpetual accessibility relation `[w1][w2] -> bool` (`دائماً`)
+    pub temp: Vec<Vec<bool>>,
     /// Map from entity SMT name (`e_0`) -> domain index `0..num_entities`
     pub entity_assignments: BTreeMap<String, usize>,
     /// Map from predicate SMT name (`P_0`) -> `[world][entity] -> bool`
@@ -121,6 +125,11 @@ impl FiniteKripkeModel {
         num_entities: usize,
         smt_script: String,
     ) -> Self {
+        let mut acc = vec![vec![true; num_worlds]; num_worlds];
+        let mut temp = vec![vec![false; num_worlds]; num_worlds];
+        for (i, row) in temp.iter_mut().enumerate() {
+            row[i] = true;
+        }
         let mut entity_assignments = BTreeMap::new();
         let mut predicates: BTreeMap<String, Vec<Vec<bool>>> = BTreeMap::new();
         let mut relations: BTreeMap<String, Vec<Vec<Vec<bool>>>> = BTreeMap::new();
@@ -144,16 +153,32 @@ impl FiniteKripkeModel {
                         SExpr::List(app) => {
                             if app.len() == 3 {
                                 if let (
-                                    SExpr::Atom(pname),
-                                    SExpr::Atom(wstr),
-                                    SExpr::Atom(dstr),
+                                    SExpr::Atom(fname),
+                                    SExpr::Atom(a1),
+                                    SExpr::Atom(a2),
                                     SExpr::Atom(bstr),
                                 ) = (&app[0], &app[1], &app[2], val)
                                 {
-                                    if let (Some(w), Some(d)) =
-                                        (parse_index(wstr, 'w'), parse_index(dstr, 'd'))
+                                    if fname == "acc" {
+                                        if let (Some(w1), Some(w2)) =
+                                            (parse_index(a1, 'w'), parse_index(a2, 'w'))
+                                        {
+                                            if w1 < num_worlds && w2 < num_worlds {
+                                                acc[w1][w2] = bstr == "true";
+                                            }
+                                        }
+                                    } else if fname == "temp" {
+                                        if let (Some(w1), Some(w2)) =
+                                            (parse_index(a1, 'w'), parse_index(a2, 'w'))
+                                        {
+                                            if w1 < num_worlds && w2 < num_worlds {
+                                                temp[w1][w2] = bstr == "true";
+                                            }
+                                        }
+                                    } else if let (Some(w), Some(d)) =
+                                        (parse_index(a1, 'w'), parse_index(a2, 'd'))
                                     {
-                                        let table = predicates.entry(pname.clone()).or_insert_with(
+                                        let table = predicates.entry(fname.clone()).or_insert_with(
                                             || vec![vec![false; num_entities]; num_worlds],
                                         );
                                         if w < num_worlds && d < num_entities {
@@ -199,6 +224,8 @@ impl FiniteKripkeModel {
         FiniteKripkeModel {
             num_worlds,
             num_entities,
+            acc,
+            temp,
             entity_assignments,
             predicates,
             relations,

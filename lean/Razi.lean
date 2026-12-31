@@ -1,9 +1,14 @@
-import Razi.Core
-import Razi.Texts.KalamNonDeception.IstihalatAlKadhib
-import Razi.Texts.KalamNonDeception.MusadaraTrap
-import Razi.Texts.RaziMatalib.BareIdentityVsTarjih
-import Razi.Texts.RaziMatalib.CosmicDimensionMukhassis
-import Razi.Texts.RaziMatalib.TotalityOfContingents
-import Razi.Texts.SanusiUmmAlBarahin.Hashiya
-import Razi.Texts.SanusiUmmAlBarahin.Matn
-import Razi.Texts.SanusiUmmAlBarahin.Sharh
+module
+
+public import Razi.Core
+public import Razi.Tactic
+public import Razi.Texts.KalamNonDeception.IstihalatAlKadhib
+public import Razi.Texts.KalamNonDeception.MusadaraTrap
+public import Razi.Texts.RaziMatalib.BareIdentityVsTarjih
+public import Razi.Texts.RaziMatalib.CosmicDimensionMukhassis
+public import Razi.Texts.RaziMatalib.QiyasAlMusawahChain
+public import Razi.Texts.RaziMatalib.ShamsiyyaDaimaVsDaruriyya
+public import Razi.Texts.RaziMatalib.TotalityOfContingents
+public import Razi.Texts.SanusiUmmAlBarahin.Hashiya
+public import Razi.Texts.SanusiUmmAlBarahin.Matn
+public import Razi.Texts.SanusiUmmAlBarahin.Sharh
