@@ -22,7 +22,7 @@ open Razi.Core
 - **المتن:** أم البراهين ( النص الحرفي الأصلي )
 - **الشرح:** شرح أم البراهين ( النص الحرفي لبرهان صفات المعاني )
 - **الحاشية:** كشف المنوع والمقدمات المطوية في متن أم البراهين وتقييدها
-- **الإطار الموجه:** `S5` (إطار S5 (الضرورة العقلية السينوية–الرازية))
+- **الإطار الموجه:** `S5` (إطار S5 (الضرورة العقلية السينوية-الرازية))
 
 **Epistemic Notice:** Formal validity verified relative to explicit premise hypotheses and modal frame assumptions below. Zero `sorry`, zero custom global `axiom`s.
 -/

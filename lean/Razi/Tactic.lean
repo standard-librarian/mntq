@@ -6,7 +6,7 @@ import Mathlib.Tactic.Tauto
 import Razi.Core
 
 /-!
-# `Razi.Tactic` — Multi-Round Skolemization & Relational Forward-Chaining Tactic (`razi_saturate`)
+# `Razi.Tactic`: Multi-Round Skolemization & Relational Forward-Chaining Tactic (`razi_saturate`)
 
 Automatically discharges multi-step Skolem existential chains and relational
 *Qiyas al-Musawah* (transitivity/symmetry/functionality) proofs across arbitrary

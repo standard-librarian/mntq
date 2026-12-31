@@ -1,12 +1,12 @@
 # `razi-lean`
 
-**A 100% Pure-Rust Post-Classical Arabic *Mantiq* (`.mntq`) Compiler, `Z3` / `cvc5` *Hashiya* Countermodel Engine, Lean 4 Verification Kernel, and LSP for *'Ilm al-Kalam*.**
+A Rust compiler for post-classical Arabic logic (`.mntq`), backed by `Z3`/`cvc5` over SMT-LIB2, a Lean 4 verification kernel, and an LSP server for *'Ilm al-Kalam*.
 
-- **Zero Python anywhere in the repository** — 100% Pure Rust (Edition 2024 Cargo workspace) + Lean 4 (`Mathlib`, zero-warning `module` system) + **`Z3` and live-verified `cvc5`** via clean SMT-LIB2 stdio (`--solver z3` / `--solver cvc5`).
-- **Parameterized Bimodal Kripke Semantics** — Supports explicit alethic frames (`إطار: K | T | K4 | S4 | S5`) AND a distinct temporal/state accessibility relation (`temp`) for Avicennan *Da'ima* (`دائماً`), plus kernel-verified separation proofs (`دائماً ⊬ بالضرورة`, `K ⊬ T`).
-- **Multi-Round Skolem & Relational Automation (`Razi.Tactic`)** — Built-in Lean 4 `razi_saturate` + `razi_close_exists` metaprogramming tactic discharging multi-step existential Skolem chains and relational *Qiyas al-Musawah* (transitivity) proofs automatically.
-- **Classical Arabic First** — Scholars write authentic *al-Shamsiyya* / Fakhr al-Din al-Razi Arabic logic (`.mntq`) directly anchored in verbatim classical *matns*, without ever typing Western quantifier/function notation (`∀ x y w`, `P(x)`).
-- **Arabic Guide:** See [README_AR.md](README_AR.md) for the classical Arabic handbook (in the style of Fakhr al-Din al-Razi).
+- **Stack:** Rust (Edition 2024 Cargo workspace), Lean 4 (`Mathlib`, zero-warning `module` system), and `Z3` / `cvc5` via SMT-LIB2 stdio (`--solver z3` / `--solver cvc5`). No Python.
+- **Bimodal Kripke Semantics:** Supports explicit alethic frames (`إطار: K | T | K4 | S4 | S5`) and a separate temporal accessibility relation (`temp`) for Avicennan *Da'ima* (`دائماً`), with kernel-verified separation proofs (`دائماً ⊬ بالضرورة`, `K ⊬ T`).
+- **Lean 4 Automation (`Razi.Tactic`):** Built-in `razi_saturate` and `razi_close_exists` tactics for multi-step existential Skolem chains and relational *Qiyas al-Musawah* (transitivity) proofs.
+- **Arabic Syntax:** Arguments are written in classical *al-Shamsiyya* / Fakhr al-Din al-Razi Arabic phrasing (`.mntq`), anchored in verbatim classical *matns*, without Western quantifier/function notation (`∀ x y w`, `P(x)`).
+- **Arabic Guide:** See [README_AR.md](README_AR.md).
 
 ---
 
@@ -24,7 +24,7 @@
 
 ```text
 razi-lean/
-├── Cargo.toml                 # Workspace root (100% Pure Rust, Edition 2024, ZERO Python)
+├── Cargo.toml                 # Workspace root (Rust Edition 2024, no Python)
 ├── crates/
 │   ├── razi-syntax/           # .mntq Arabic lexer, parser, span-preserving AST, Arabic miette diagnostics
 │   ├── razi-ir/               # Kripke Modal FOL IR + static Dawr (cycle) DAG analyzer
@@ -90,11 +90,11 @@ cargo run --bin razi -- lsp
 1. ***Umm al-Barahin* (Imam al-Sanusi) + *Sharh* + *Hashiyat al-Dasuqi / al-Bajuri*** (`texts/sanusi_umm_al_barahin/`):
    - Verbatim *matn* proofs (*Ahkam 'Aqliyya*, *Huduth al-A'rad* → *Mulazim al-Hadith Hadith* → *Muhdith*, *Qidam*, *Mukhalafa*, *Qiyam bi-Nafsihi*, *Wahdaniyya*, *Sifat al-Ma'ani*, *Sidq al-Rusul*) plus 4 real *hashiya* objections (`منع`) with `Z3`/`cvc5`-discovered countermodels (including a 2-entity *Dawr* cycle and a 2-deity *Tawafuq* model) and 4 `تقييد` repairs verified in Lean 4.
 2. ***al-Matalib al-'Aliya* (Fakhr al-Din al-Razi) & *al-Risala al-Shamsiyya* (al-Katibi)** (`texts/razi_matalib/`):
-   - `totality_of_contingents.mntq` — *Majmu' al-Mumkinat* + `منع` on the Hume–Edwards composition premise.
-   - `cosmic_dimension_mukhassis.mntq` — *Ikhtisas al-'Alam bi-Hayyiz* & *al-Fa'il al-Mukhtar vs. al-'Illa al-Mujiba*.
-   - `bare_identity_vs_tarjih.mntq` — Bare Identity (`A = A`) vs. *Tarjih bila Murajjih* (`نقض` auto-discovers 2-world brute-contingent countermodel).
-   - `qiyas_al_musawah_chain.mntq` — Al-Katibi's *Qiyas al-Musawah* & necessity of the *muqaddima ghariba* (transitivity).
-   - `shamsiyya_daima_vs_daruriyya.mntq` — Al-Katibi's *Daruriyya* vs. *Da'ima* in bimodal frame `S4` (`□P ⊢ دائماً P`, `دائماً P ⊬ □P`).
+   - `totality_of_contingents.mntq`: *Majmu' al-Mumkinat* + `منع` on the Hume-Edwards composition premise.
+   - `cosmic_dimension_mukhassis.mntq`: *Ikhtisas al-'Alam bi-Hayyiz* & *al-Fa'il al-Mukhtar vs. al-'Illa al-Mujiba*.
+   - `bare_identity_vs_tarjih.mntq`: Bare Identity (`A = A`) vs. *Tarjih bila Murajjih* (`نقض` auto-discovers 2-world brute-contingent countermodel).
+   - `qiyas_al_musawah_chain.mntq`: Al-Katibi's *Qiyas al-Musawah* & necessity of the *muqaddima ghariba* (transitivity).
+   - `shamsiyya_daima_vs_daruriyya.mntq`: Al-Katibi's *Daruriyya* vs. *Da'ima* in bimodal frame `S4` (`□P ⊢ دائماً P`, `دائماً P ⊬ □P`).
 3. **Eternal *Kalam* & *Istihalat al-Kadhib* (al-Iji *al-Mawaqif* / al-Taftazani)** (`texts/kalam_non_deception/`):
    - `istihalat_al_kadhib.mntq`: dropping `شمول الكلام للعلم` synthesizes a **2-world lie-relation countermodel** under Necessity, Omniscience, and Non-Contradiction (zero *husn wa qubh 'aqli*).
    - `musadara_trap.mntq`: `فحص المصادرة` catches a disguised single-premise conclusion restatement (`تحذير مصادرة`).
@@ -105,20 +105,20 @@ cargo run --bin razi -- lsp
 
 ## Verbatim *Matn* Examples (RTL `.mntq`)
 
-### 1. Imam al-Sanusi — *Umm al-Barahin* ([texts/sanusi_umm_al_barahin/matn.mntq](texts/sanusi_umm_al_barahin/matn.mntq))
+### 1. Imam al-Sanusi: *Umm al-Barahin* ([texts/sanusi_umm_al_barahin/matn.mntq](texts/sanusi_umm_al_barahin/matn.mntq))
 
 <div dir="rtl" align="right">
 <table><tbody><tr><td dir="rtl" align="right">
 <code dir="rtl">&#8207;كتاب: أم البراهين (العقيدة الصغرى)</code><br>
 <code dir="rtl">&#8207;المصنف: الإمام أبو عبد الله محمد بن يوسف السنوسي التلمساني (ت ٨٩٥ هـ)</code><br>
 <code dir="rtl">&#8207;متن: أم البراهين (النص الحرفي الأصلي)</code><br>
-<code dir="rtl">&#8207;النص الأصلي: «اعلم أن الحكم العقلي ينحصر في ثلاثة أقسام: الوجوب، والاستحالة، والجواز؛ فالواجب: ما لا يتصور في العقل عدمه، والمستحيل: ما لا يتصور في العقل وجوده، والجائز: ما يصح في العقل وجوده وعدمه. [متن أم البراهين — المقدمة]»</code><br>
-<code dir="rtl">&#8207;النص الأصلي: «أما برهان وجوده تعالى فحدوث العالم؛ لأنه لو لم يكن له محدث بل حدث بنفسه لزم أن يكون أحد الأمرين المتساويين مساوياً لصاحبه راجحاً عليه بلا سبب وهو محال. ودليل حدوث العالم ملازمته للأعراض الحادثة من حركة أو سكون أو غيرهما، وملازم الحادث حادث. ودليل حدوث الأعراض مشاهدة تغيرها من عدم إلى وجود ومن وجود إلى عدم. [متن أم البراهين — برهان الوجود]»</code><br>
-<code dir="rtl">&#8207;النص الأصلي: «وأما برهان وجوب القدم له تعالى: فلأنه لو لم يكن قديماً لكان حادثاً، فيفتقر إلى محدث، فيلزم الدور أو التسلسل. [متن أم البراهين — برهان القدم]»</code><br>
-<code dir="rtl">&#8207;النص الأصلي: «وأما برهان وجوب مخالفته تعالى للحوادث: فلأنه لو ماثل شيئاً منها لكان حادثاً مثلها، وذلك محال لما عرفت قبل من وجوب قدمه تعالى وبقائه. [متن أم البراهين — برهان المخالفة للحوادث]»</code><br>
-<code dir="rtl">&#8207;النص الأصلي: «وأما برهان وجوب قيامه تعالى بنفسه: فلأنه تعالى لو احتاج إلى محل لكان صفةً، والصفة لا تتصف بصفات المعاني ولا المعنوية، ومولانا جل وعز يجب اتصافه بهما فليس بصفة. ولو احتاج إلى مخصّص لكان حادثاً، كيف! وقد قام البرهان على وجوب قدمه تعالى وبقائه. [متن أم البراهين — برهان القيام بالنفس]»</code><br>
-<code dir="rtl">&#8207;النص الأصلي: «وأما برهان وجوب الوحدانية له تعالى: فلأنه لو لم يكن واحداً لزم أن لا يوجد شيء من العالم للزوم عجزه حينئذ. [متن أم البراهين — برهان الوحدانية]»</code><br>
-<code dir="rtl">&#8207;النص الأصلي: «أما برهان وجوب صدقهم عليهم الصلاة والسلام: فلأنهم لو لم يصدقوا للزم الكذب في خبره تعالى، لتصديقه تعالى لهم بالمعجزة النازلة منزلة قوله تعالى: صدق عبدي في كل ما يبلغ عني. [متن أم البراهين — برهان صدق الرسل]»</code><br>
+<code dir="rtl">&#8207;النص الأصلي: «اعلم أن الحكم العقلي ينحصر في ثلاثة أقسام: الوجوب، والاستحالة، والجواز؛ فالواجب: ما لا يتصور في العقل عدمه، والمستحيل: ما لا يتصور في العقل وجوده، والجائز: ما يصح في العقل وجوده وعدمه. [متن أم البراهين: المقدمة]»</code><br>
+<code dir="rtl">&#8207;النص الأصلي: «أما برهان وجوده تعالى فحدوث العالم؛ لأنه لو لم يكن له محدث بل حدث بنفسه لزم أن يكون أحد الأمرين المتساويين مساوياً لصاحبه راجحاً عليه بلا سبب وهو محال. ودليل حدوث العالم ملازمته للأعراض الحادثة من حركة أو سكون أو غيرهما، وملازم الحادث حادث. ودليل حدوث الأعراض مشاهدة تغيرها من عدم إلى وجود ومن وجود إلى عدم. [متن أم البراهين: برهان الوجود]»</code><br>
+<code dir="rtl">&#8207;النص الأصلي: «وأما برهان وجوب القدم له تعالى: فلأنه لو لم يكن قديماً لكان حادثاً، فيفتقر إلى محدث، فيلزم الدور أو التسلسل. [متن أم البراهين: برهان القدم]»</code><br>
+<code dir="rtl">&#8207;النص الأصلي: «وأما برهان وجوب مخالفته تعالى للحوادث: فلأنه لو ماثل شيئاً منها لكان حادثاً مثلها، وذلك محال لما عرفت قبل من وجوب قدمه تعالى وبقائه. [متن أم البراهين: برهان المخالفة للحوادث]»</code><br>
+<code dir="rtl">&#8207;النص الأصلي: «وأما برهان وجوب قيامه تعالى بنفسه: فلأنه تعالى لو احتاج إلى محل لكان صفةً، والصفة لا تتصف بصفات المعاني ولا المعنوية، ومولانا جل وعز يجب اتصافه بهما فليس بصفة. ولو احتاج إلى مخصّص لكان حادثاً، كيف! وقد قام البرهان على وجوب قدمه تعالى وبقائه. [متن أم البراهين: برهان القيام بالنفس]»</code><br>
+<code dir="rtl">&#8207;النص الأصلي: «وأما برهان وجوب الوحدانية له تعالى: فلأنه لو لم يكن واحداً لزم أن لا يوجد شيء من العالم للزوم عجزه حينئذ. [متن أم البراهين: برهان الوحدانية]»</code><br>
+<code dir="rtl">&#8207;النص الأصلي: «أما برهان وجوب صدقهم عليهم الصلاة والسلام: فلأنهم لو لم يصدقوا للزم الكذب في خبره تعالى، لتصديقه تعالى لهم بالمعجزة النازلة منزلة قوله تعالى: صدق عبدي في كل ما يبلغ عني. [متن أم البراهين: برهان صدق الرسل]»</code><br>
 <br>
 <code dir="rtl">&#8207;// ١. الأحكام العقلية وبرهان وجوده تعالى (برهان الحدوث الحرفي عند السنوسي)</code><br>
 <code dir="rtl">&#8207;مسألة [الأحكام العقلية وبرهان الوجود والحدوث]:</code><br>
@@ -192,14 +192,14 @@ cargo run --bin razi -- lsp
 
 ### 2. Fakhr al-Din al-Razi (*al-Matalib al-'Aliya*) & al-Katibi (*al-Risala al-Shamsiyya*) (`texts/razi_matalib/`)
 
-#### 2.1 Totality of Contingents & Hume–Edwards Gap ([totality_of_contingents.mntq](texts/razi_matalib/totality_of_contingents.mntq))
+#### 2.1 Totality of Contingents & Hume-Edwards Gap ([totality_of_contingents.mntq](texts/razi_matalib/totality_of_contingents.mntq))
 
 <div dir="rtl" align="right">
 <table><tbody><tr><td dir="rtl" align="right">
-<code dir="rtl">&#8207;كتاب: المطالب العالية من العلم الإلهي (الجزء الأول — إثبات الواجب وإبطال التسلسل)</code><br>
+<code dir="rtl">&#8207;كتاب: المطالب العالية من العلم الإلهي (الجزء الأول: إثبات الواجب وإبطال التسلسل)</code><br>
 <code dir="rtl">&#8207;المصنف: الإمام فخر الدين محمد بن عمر الرازي (ت ٦٠٦ هـ)</code><br>
 <code dir="rtl">&#8207;متن: برهان إمكان جملة الممكنات والمنع على مبدأ التركيب</code><br>
-<code dir="rtl">&#8207;النص الأصلي: «لو تسلسلت الأسباب والمسببات إلى غير النهاية، لكانت تلك الجملة (من حيث إنها جملة) ممكنة، ولكان كل واحد من آحاد تلك الجملة أيضاً ممكناً... فلهذه الجملة سبب مغاير لها من حيث إنها تلك الجملة، ومغاير لكل واحد من آحاد تلك الجملة، وكل ما كان مغايراً لجملة الممكنات... فهو ليس بممكن، وكل موجود ليس ممكناً، فهو واجب لذاته. [المطالب العالية من العلم الإلهي — الإمام فخر الدين الرازي، ج١]»</code><br>
+<code dir="rtl">&#8207;النص الأصلي: «لو تسلسلت الأسباب والمسببات إلى غير النهاية، لكانت تلك الجملة (من حيث إنها جملة) ممكنة، ولكان كل واحد من آحاد تلك الجملة أيضاً ممكناً... فلهذه الجملة سبب مغاير لها من حيث إنها تلك الجملة، ومغاير لكل واحد من آحاد تلك الجملة، وكل ما كان مغايراً لجملة الممكنات... فهو ليس بممكن، وكل موجود ليس ممكناً، فهو واجب لذاته. [المطالب العالية من العلم الإلهي: الإمام فخر الدين الرازي، ج١]»</code><br>
 <br>
 <code dir="rtl">&#8207;مسألة [برهان جملة الممكنات وكشف ثغرة مبدأ التركيب]:</code><br>
 <code dir="rtl">&#8207;ذات: [جملة الممكنات] من [موجود].</code><br>
@@ -226,11 +226,11 @@ cargo run --bin razi -- lsp
 
 <div dir="rtl" align="right">
 <table><tbody><tr><td dir="rtl" align="right">
-<code dir="rtl">&#8207;كتاب: المطالب العالية من العلم الإلهي (ج١ وج٤ — دليل التخصيص بالحيز والمقدار والفرق بين الفاعل المختار والعلة الموجبة)</code><br>
+<code dir="rtl">&#8207;كتاب: المطالب العالية من العلم الإلهي (ج١ وج٤: دليل التخصيص بالحيز والمقدار والفرق بين الفاعل المختار والعلة الموجبة)</code><br>
 <code dir="rtl">&#8207;المصنف: الإمام فخر الدين محمد بن عمر الرازي (ت ٦٠٦ هـ)</code><br>
 <code dir="rtl">&#8207;متن: اختصاص كرة العالم بحيز معين وإثبات الفاعل المختار</code><br>
-<code dir="rtl">&#8207;النص الأصلي: «الثاني عشر: ثبت بالدليل وجود خلاء لا نهاية له، خارج العالم، فوقوع كرة العالم في الجزء المعين من ذلك الخلاء، دون سائر الأجزاء من الجائزات... لو كانت الحركتان متساويتين بالنسبة إلى ذلك الفلك المعين، لكان اختصاصه بتلك الحركة المعينة دون سائر الحركات رجحاناً لأحد طرفي الممكن لا لمرجح، وهو محال. [المطالب العالية — فخر الدين الرازي، ج١]»</code><br>
-<code dir="rtl">&#8207;النص الأصلي: «واعلم أن المؤثر على قسمين: أحدهما: الفاعل المختار. والثاني: العلة الموجبة. إذا ثبت هذا فنقول: إن الفلاسفة والمتكلمين اتفقوا على أن إسناد الأثر القديم إلى الفاعل المختار محال، واتفقوا على أن إسناد الأثر القديم إلى العلة القديمة غير ممتنع. [المطالب العالية — فخر الدين الرازي، ج٤]»</code><br>
+<code dir="rtl">&#8207;النص الأصلي: «الثاني عشر: ثبت بالدليل وجود خلاء لا نهاية له، خارج العالم، فوقوع كرة العالم في الجزء المعين من ذلك الخلاء، دون سائر الأجزاء من الجائزات... لو كانت الحركتان متساويتين بالنسبة إلى ذلك الفلك المعين، لكان اختصاصه بتلك الحركة المعينة دون سائر الحركات رجحاناً لأحد طرفي الممكن لا لمرجح، وهو محال. [المطالب العالية: فخر الدين الرازي، ج١]»</code><br>
+<code dir="rtl">&#8207;النص الأصلي: «واعلم أن المؤثر على قسمين: أحدهما: الفاعل المختار. والثاني: العلة الموجبة. إذا ثبت هذا فنقول: إن الفلاسفة والمتكلمين اتفقوا على أن إسناد الأثر القديم إلى الفاعل المختار محال، واتفقوا على أن إسناد الأثر القديم إلى العلة القديمة غير ممتنع. [المطالب العالية: فخر الدين الرازي، ج٤]»</code><br>
 <br>
 <code dir="rtl">&#8207;مسألة [تخصيص حيز العالم ومقداره بالمخصّص المختار]:</code><br>
 <code dir="rtl">&#8207;ذات: [اختصاص كرة العالم].</code><br>
@@ -257,10 +257,10 @@ cargo run --bin razi -- lsp
 
 <div dir="rtl" align="right">
 <table><tbody><tr><td dir="rtl" align="right">
-<code dir="rtl">&#8207;كتاب: المطالب العالية من العلم الإلهي (ج١ — إبطال الترجيح بلا مرجّح)</code><br>
+<code dir="rtl">&#8207;كتاب: المطالب العالية من العلم الإلهي (ج١: إبطال الترجيح بلا مرجّح)</code><br>
 <code dir="rtl">&#8207;المصنف: الإمام فخر الدين محمد بن عمر الرازي (ت ٦٠٦ هـ)</code><br>
 <code dir="rtl">&#8207;متن: الهوية المجردة (أ = أ) مقابل مبدأ امتناع الترجيح بلا مرجّح</code><br>
-<code dir="rtl">&#8207;النص الأصلي: «أما القسم الأول: وهو أن يقال: استوى الطرفان واعتدل الجانبان من غير رجحان: فهذا باطل لوجوه: الأول: إنه يقتضي رجحان أحد طرفي الممكن على الآخر، لا لمرجح وإن جاز ذلك، فلم لا يجوز رجحان وجود العالم على عدمه لا لمرجح؟ والثاني: وهو أن الإيجاد ترجيح لجانب الوجود، وحصول الترجيح حال حصول الاستواء: محال. [المطالب العالية من العلم الإلهي — فخر الدين الرازي، ج١]»</code><br>
+<code dir="rtl">&#8207;النص الأصلي: «أما القسم الأول: وهو أن يقال: استوى الطرفان واعتدل الجانبان من غير رجحان: فهذا باطل لوجوه: الأول: إنه يقتضي رجحان أحد طرفي الممكن على الآخر، لا لمرجح وإن جاز ذلك، فلم لا يجوز رجحان وجود العالم على عدمه لا لمرجح؟ والثاني: وهو أن الإيجاد ترجيح لجانب الوجود، وحصول الترجيح حال حصول الاستواء: محال. [المطالب العالية من العلم الإلهي: فخر الدين الرازي، ج١]»</code><br>
 <br>
 <code dir="rtl">&#8207;مسألة [اختبار الكفاية المنطقية للهوية المجردة بدون مبدأ الترجيح]:</code><br>
 <code dir="rtl">&#8207;ذات: [العالم].</code><br>
@@ -281,10 +281,10 @@ cargo run --bin razi -- lsp
 
 <div dir="rtl" align="right">
 <table><tbody><tr><td dir="rtl" align="right">
-<code dir="rtl">&#8207;كتاب: الرسالة الشمسية في القواعد المنطقية والمطالب العالية — قياس المساواة</code><br>
+<code dir="rtl">&#8207;كتاب: الرسالة الشمسية في القواعد المنطقية والمطالب العالية: قياس المساواة</code><br>
 <code dir="rtl">&#8207;المصنف: نجم الدين علي بن عمر الكاتبي القزويني (ت ٦٧٥ هـ) والإمام فخر الدين الرازي</code><br>
 <code dir="rtl">&#8207;متن: قياس المساواة والمقدمة الغريبة في تعدّي نسبة الاحتياج</code><br>
-<code dir="rtl">&#8207;النص الأصلي: «وما يلزم لا لذاته - بل بواسطة مقدمة غريبة - كما في قياس المساواة، وهو ما يتركب من قضيتين متعلق محمول أولاهما يكون موضوع الأخرى، كقولنا: (أ) مساوٍ لـ (ب) و(ب) مساوٍ لـ (ج)، فإنهما يستلزمان أن (أ) مساوٍ لـ (ج)، لكن لا لذاتهما، بل بواسطة مقدمة غريبة، وهي: إن كل مساوٍ للمساوي لشيء مساوٍ له. [الرسالة الشمسية — نجم الدين الكاتبي القزويني، المقالة الثالثة: في القياس]»</code><br>
+<code dir="rtl">&#8207;النص الأصلي: «وما يلزم لا لذاته - بل بواسطة مقدمة غريبة - كما في قياس المساواة، وهو ما يتركب من قضيتين متعلق محمول أولاهما يكون موضوع الأخرى، كقولنا: (أ) مساوٍ لـ (ب) و(ب) مساوٍ لـ (ج)، فإنهما يستلزمان أن (أ) مساوٍ لـ (ج)، لكن لا لذاتهما، بل بواسطة مقدمة غريبة، وهي: إن كل مساوٍ للمساوي لشيء مساوٍ له. [الرسالة الشمسية: نجم الدين الكاتبي القزويني، المقالة الثالثة: في القياس]»</code><br>
 <br>
 <code dir="rtl">&#8207;مسألة [قياس المساواة العلائقي في الاحتياج وكشف ضرورة المقدمة الغريبة]:</code><br>
 <code dir="rtl">&#8207;ذات: [العالم].</code><br>
@@ -306,12 +306,12 @@ cargo run --bin razi -- lsp
 
 <div dir="rtl" align="right">
 <table><tbody><tr><td dir="rtl" align="right">
-<code dir="rtl">&#8207;كتاب: الرسالة الشمسية في القواعد المنطقية (المقالة الثانية — القضايا الموجهة البسائط)</code><br>
+<code dir="rtl">&#8207;كتاب: الرسالة الشمسية في القواعد المنطقية (المقالة الثانية: القضايا الموجهة البسائط)</code><br>
 <code dir="rtl">&#8207;المصنف: نجم الدين علي بن عمر الكاتبي القزويني (ت ٦٧٥ هـ) وشرح قطب الدين الرازي (ت ٧٦٦ هـ)</code><br>
 <code dir="rtl">&#8207;متن: الضرورية المطلقة والدائمة المطلقة</code><br>
 <code dir="rtl">&#8207;إطار: S4</code><br>
-<code dir="rtl">&#8207;النص الأصلي: «الأولى: الضرورية المطلقة؛ وهي التي يُحكم فيها بضرورة ثبوت المحمول للموضوع أو سلبه عنه ما دامت ذات الموضوع موجودة، كقولنا: بالضرورة كل إنسان حيوان، وبالضرورة لا شيء من الإنسان بحجر. [الرسالة الشمسية — نجم الدين الكاتبي، المقالة الثانية]»</code><br>
-<code dir="rtl">&#8207;النص الأصلي: «الثانية: الدائمة المطلقة؛ وهي التي يحكم فيها بدوام ثبوت المحمول للموضوع أو سلبه عنه ما دامت ذات الموضوع موجودة. مثالها إيجاباً وسلباً ما مرّ. [الرسالة الشمسية — نجم الدين الكاتبي، المقالة الثانية]»</code><br>
+<code dir="rtl">&#8207;النص الأصلي: «الأولى: الضرورية المطلقة؛ وهي التي يُحكم فيها بضرورة ثبوت المحمول للموضوع أو سلبه عنه ما دامت ذات الموضوع موجودة، كقولنا: بالضرورة كل إنسان حيوان، وبالضرورة لا شيء من الإنسان بحجر. [الرسالة الشمسية: نجم الدين الكاتبي، المقالة الثانية]»</code><br>
+<code dir="rtl">&#8207;النص الأصلي: «الثانية: الدائمة المطلقة؛ وهي التي يحكم فيها بدوام ثبوت المحمول للموضوع أو سلبه عنه ما دامت ذات الموضوع موجودة. مثالها إيجاباً وسلباً ما مرّ. [الرسالة الشمسية: نجم الدين الكاتبي، المقالة الثانية]»</code><br>
 <br>
 <code dir="rtl">&#8207;مسألة [الفرق بين الضرورية المطلقة والدائمة المطلقة في إطار S4]:</code><br>
 <code dir="rtl">&#8207;ذات: [الإنسان] من [موجود].</code><br>

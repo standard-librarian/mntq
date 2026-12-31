@@ -17,10 +17,10 @@ open Razi.Core
 /-!
 # `Razi.Texts.RaziMatalib.BareIdentityVsTarjih`
 
-- **الكتاب:** المطالب العالية من العلم الإلهي ( ج١ — إبطال الترجيح بلا مرجّح )
+- **الكتاب:** المطالب العالية من العلم الإلهي ( ج١ : إبطال الترجيح بلا مرجّح )
 - **المصنّف:** الإمام فخر الدين محمد بن عمر الرازي ( ت ٦٠٦ هـ )
 - **المتن:** الهوية المجردة ( أ = أ ) مقابل مبدأ امتناع الترجيح بلا مرجّح
-- **الإطار الموجه:** `S5` (إطار S5 (الضرورة العقلية السينوية–الرازية))
+- **الإطار الموجه:** `S5` (إطار S5 (الضرورة العقلية السينوية-الرازية))
 
 **Epistemic Notice:** Formal validity verified relative to explicit premise hypotheses and modal frame assumptions below. Zero `sorry`, zero custom global `axiom`s.
 -/

@@ -492,7 +492,7 @@ impl SmtEngine {
         let summary = if essential {
             match &val.countermodel_graph {
                 Some(g) => format!(
-                    "تم المنع بنجاح — المقدمة [{}] ضرورية للدعوى [{}]؛ عند إسقاطها اكتشف {solver_label} سند المنع الآتي:\n{}",
+                    "تم المنع بنجاح: المقدمة [{}] ضرورية للدعوى [{}]؛ عند إسقاطها اكتشف {solver_label} سند المنع الآتي:\n{}",
                     premise.arabic_label, claim.arabic_label, g.narrative_arabic
                 ),
                 None => format!(

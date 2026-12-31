@@ -20,7 +20,7 @@ open Razi.Core
 - **الكتاب:** أم البراهين ( العقيدة الصغرى )
 - **المصنّف:** الإمام أبو عبد الله محمد بن يوسف السنوسي التلمساني ( ت ٨٩٥ هـ )
 - **المتن:** أم البراهين ( النص الحرفي الأصلي )
-- **الإطار الموجه:** `S5` (إطار S5 (الضرورة العقلية السينوية–الرازية))
+- **الإطار الموجه:** `S5` (إطار S5 (الضرورة العقلية السينوية-الرازية))
 
 **Epistemic Notice:** Formal validity verified relative to explicit premise hypotheses and modal frame assumptions below. Zero `sorry`, zero custom global `axiom`s.
 -/

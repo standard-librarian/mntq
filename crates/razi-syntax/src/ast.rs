@@ -83,7 +83,7 @@ pub enum FrameKind {
     K4,
     /// Reflexive + transitive frame S4
     S4,
-    /// Equivalence / universal alethic frame S5 (Avicennan–Razi metaphysical necessity, default)
+    /// Equivalence / universal alethic frame S5 (Avicennan-Razi metaphysical necessity, default)
     #[default]
     S5,
 }
@@ -105,7 +105,7 @@ impl FrameKind {
             FrameKind::T => "إطار T (انعكاسي)",
             FrameKind::K4 => "إطار K4 (متعدٍّ)",
             FrameKind::S4 => "إطار S4 (انعكاسي متعدٍّ)",
-            FrameKind::S5 => "إطار S5 (الضرورة العقلية السينوية–الرازية)",
+            FrameKind::S5 => "إطار S5 (الضرورة العقلية السينوية-الرازية)",
         }
     }
 }
@@ -217,20 +217,20 @@ pub enum Item {
     },
 }
 
-/// Avicennan–Shamsiyya modalities (*الموجهات*).
+/// Avicennan-Shamsiyya modalities (*الموجهات*).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Modality {
-    /// `بالضرورة` (`□` — all accessible worlds)
+    /// `بالضرورة` (`□`: all accessible worlds)
     Necessary,
-    /// `بالإمكان العام` (`◇` — some accessible world)
+    /// `بالإمكان العام` (`◇`: some accessible world)
     GeneralPossible,
-    /// `بالإمكان الخاص` (`◇P ∧ ◇¬P` — two-sided contingency)
+    /// `بالإمكان الخاص` (`◇P ∧ ◇¬P`: two-sided contingency)
     SpecialPossible,
-    /// `بالفعل` (`P@w₀` — actual world)
+    /// `بالفعل` (`P@w₀`: actual world)
     Actual,
     /// `دائماً` (perpetual across accessible worlds/states)
     Perpetual,
-    /// `بالامتناع` (`□¬P` — impossible in all accessible worlds)
+    /// `بالامتناع` (`□¬P`: impossible in all accessible worlds)
     Impossible,
 }
 
@@ -271,20 +271,20 @@ impl DisjunctionKind {
 /// Classical quantifiers (*الأسوار*).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum Quantifier {
-    /// `كل` (Universal affirmative — موجبة كلية)
+    /// `كل` (Universal affirmative: موجبة كلية)
     Every,
-    /// `لا شيء من` (Universal negative — سالبة كلية)
+    /// `لا شيء من` (Universal negative: سالبة كلية)
     No,
-    /// `بعض` (Particular affirmative — موجبة جزئية)
+    /// `بعض` (Particular affirmative: موجبة جزئية)
     Some,
-    /// `ليس بعض` (Particular negative — سالبة جزئية)
+    /// `ليس بعض` (Particular negative: سالبة جزئية)
     NotSome,
 }
 
 /// Relational properties for post-classical relational logic (*النسب الإضافية وقياس المساواة*).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum RelationProperty {
-    /// `تعدّي` (Transitive — underpins *Qiyas al-Musawah*)
+    /// `تعدّي` (Transitive: underpins *Qiyas al-Musawah*)
     Transitive,
     /// `لا انعكاس` (Irreflexive)
     Irreflexive,

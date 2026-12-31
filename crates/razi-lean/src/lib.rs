@@ -996,7 +996,7 @@ fn build_premises_markdown(
 ) -> String {
     let mut md = String::new();
     md.push_str(&format!(
-        "## جدول المقدمات المستعملة (Premises Used) — `{ns}`\n\n"
+        "## جدول المقدمات المستعملة (Premises Used): `{ns}`\n\n"
     ));
     md.push_str("> **ميثاق معرفي:** التحقق في Lean 4 يثبت **الصحة الصورية** (الاستلزام المنطقي من المقدمات المصرَّح بها وضمن الإطار الموجه المحدد) ولا يثبت صدق المقدمات الكلامية أو الميتافيزيقية بصورة مطلقة.\n\n");
     if !original_texts.is_empty() {
@@ -1035,7 +1035,7 @@ fn build_premises_markdown(
             "منقوضة بنموذج مضاد"
         };
         let prems = if a.kalam_premises_used.is_empty() {
-            "—".to_string()
+            "-".to_string()
         } else {
             a.kalam_premises_used
                 .iter()

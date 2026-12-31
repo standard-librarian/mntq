@@ -150,13 +150,13 @@ pub enum ModalFormula {
     Iff(Box<ModalFormula>, Box<ModalFormula>),
     Forall(VarId, Box<ModalFormula>),
     Exists(VarId, Box<ModalFormula>),
-    /// `□ φ` — holds in all accessible worlds
+    /// `□ φ`: holds in all accessible worlds
     Box(Box<ModalFormula>),
-    /// `◇ φ` — holds in at least one accessible world
+    /// `◇ φ`: holds in at least one accessible world
     Diamond(Box<ModalFormula>),
-    /// `دائماً φ` — perpetual across accessible states
+    /// `دائماً φ`: perpetual across accessible states
     Perpetual(Box<ModalFormula>),
-    /// `بالفعل φ` — holds in the actual world `w0`
+    /// `بالفعل φ`: holds in the actual world `w0`
     Actual(Box<ModalFormula>),
 }
 

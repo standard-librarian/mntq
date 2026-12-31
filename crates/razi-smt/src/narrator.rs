@@ -68,7 +68,7 @@ pub fn narrate_model_arabic(
     let mut prose_lines = Vec::new();
 
     prose_lines.push(format!(
-        "{title_arabic} — نموذج كريبكي منتهٍ ({} عالم/عوالم، {} ذات/ذوات):",
+        "{title_arabic}: نموذج كريبكي منتهٍ ({} عالم/عوالم، {} ذات/ذوات):",
         to_arabic_numeral(model.num_worlds),
         to_arabic_numeral(model.num_entities)
     ));

@@ -26,7 +26,7 @@ impl From<SolverArg> for SolverKind {
 #[command(
     name = "razi",
     version,
-    about = "razi-lean — Pure-Rust Post-Classical Arabic Mantiq (.mntq) Compiler, Z3 Hashiya Engine & Lean 4 Verifier"
+    about = "razi-lean: Pure-Rust Post-Classical Arabic Mantiq (.mntq) Compiler, Z3 Hashiya Engine & Lean 4 Verifier"
 )]
 struct Cli {
     /// SMT solver backend (default: z3)
@@ -236,7 +236,7 @@ fn cmd_check(engine: &SmtEngine, file: &Path, claim: Option<&str>, json: bool) -
         });
         println!("{}", serde_json::to_string_pretty(&payload).unwrap());
     } else {
-        println!("═══ تحقيق: {} ═══", file.display());
+        println!("-- تحقيق: {} -- ", file.display());
         if dawr.has_dawr {
             for c in &dawr.cycles {
                 println!("⚠ {}", c.arabic_message);
@@ -383,7 +383,7 @@ fn cmd_musadara(engine: &SmtEngine, file: &Path, claim: Option<&str>, json: bool
             if json {
                 println!("{}", serde_json::to_string_pretty(&rep).unwrap());
             } else {
-                println!("═══ فحص المصادرة: {} ═══", cl.arabic_label);
+                println!("-- فحص المصادرة: {} -- ", cl.arabic_label);
                 println!("• المقدمات المستعملة (النواة الدنيا): {}", rep.premises_used.join("، "));
                 println!(
                     "• المقدمات غير المستعملة: {}",
@@ -473,7 +473,7 @@ fn cmd_verify_all(engine: &SmtEngine, root: Option<PathBuf>) -> ExitCode {
         return ExitCode::FAILURE;
     }
 
-    println!("═══ razi verify-all — بوابة التحقق الشاملة ═══");
+    println!("-- razi verify-all: بوابة التحقق الشاملة -- ");
     let mut lean_imports = vec![
         "module".to_string(),
         String::new(),
@@ -575,11 +575,11 @@ fn cmd_verify_all(engine: &SmtEngine, root: Option<PathBuf>) -> ExitCode {
     let _ = std::fs::write(&audit_path, audit_content);
 
     // Run `cd lean && lake build` + `#print axioms` audit!
-    println!("\n═══ بناء نواة Lean 4 وفحص #print axioms (`lake build`) ═══");
+    println!("\n-- بناء نواة Lean 4 وفحص #print axioms (`lake build`) -- ");
     match verify_lean_project(&lean_dir) {
         Ok(report) => {
             println!(
-                "✓ نجاح `lake build` — صفر `sorry`، صفر custom `axiom`s! تم تدقيق {} مبرهنة في `#print axioms`.",
+                "✓ نجاح `lake build`: صفر `sorry`، صفر custom `axiom`s! تم تدقيق {} مبرهنة في `#print axioms`.",
                 report.axiom_audits.len()
             );
             println!(

@@ -3,7 +3,7 @@ module
 import Mathlib.Tactic.Tauto
 
 /-!
-# `Razi.Core` — Verified Post-Classical *Shamsiyya* & Fakhr al-Din al-Razi Kernel
+# `Razi.Core`: Verified Post-Classical *Shamsiyya* & Fakhr al-Din al-Razi Kernel
 
 Zero `sorry`, zero custom global `axiom`s, Lean 4.38 `module`-clean (zero warnings).
 
@@ -48,7 +48,7 @@ structure FrameS4 (F : KripkeFrame) : Prop where
   acc_trans : ∀ w1 w2 w3, F.acc w1 w2 → F.acc w2 w3 → F.acc w1 w3
   temp_sub_acc : ∀ w1 w2, F.temp w1 w2 → F.acc w1 w2
 
-/-- Frame class `S5`: universal alethic accessibility (Avicennan–Razi metaphysical necessity). -/
+/-- Frame class `S5`: universal alethic accessibility (Avicennan-Razi metaphysical necessity). -/
 structure FrameS5 (F : KripkeFrame) : Prop where
   acc_univ : ∀ w1 w2, F.acc w1 w2
 
@@ -70,7 +70,7 @@ abbrev Concept (F : KripkeFrame) := F.World → F.Entity → Prop
 /-- Binary relation (*نسبة إضافية*) indexed by world and entity pair. -/
 abbrev Relation (F : KripkeFrame) := F.World → F.Entity → F.Entity → Prop
 
-/-! ## Avicennan–Shamsiyya Modal Operators (*الموجهات*) -/
+/-! ## Avicennan-Shamsiyya Modal Operators (*الموجهات*) -/
 
 /-- `بالضرورة` (`□`) evaluated at world `w`: holds in all `acc`-accessible worlds. -/
 def NecessaryAt (F : KripkeFrame) (w : F.World) (φ : ModalProp F) : Prop :=
@@ -132,7 +132,7 @@ theorem axiom_5 {F : KripkeFrame} (h5 : FrameS5 F) {w : F.World} {φ : ModalProp
   obtain ⟨w1, _, hφ⟩ := h
   exact fun w' _ => ⟨w1, h5.acc_univ w' w1, hφ⟩
 
-/-- Avicennan–Shamsiyya law: Necessity entails Perpetuity (`الضرورة تستلزم الدوام`) in `T`/`S4`/`S5`. -/
+/-- Avicennan-Shamsiyya law: Necessity entails Perpetuity (`الضرورة تستلزم الدوام`) in `T`/`S4`/`S5`. -/
 theorem necessary_to_perpetual {F : KripkeFrame} (hT : FrameT F) {φ : ModalProp F}
     (h : Necessary φ) : Perpetual φ :=
   fun w htemp => h w (hT.temp_sub_acc F.w0 w htemp)

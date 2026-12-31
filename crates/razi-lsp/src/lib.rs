@@ -105,7 +105,7 @@ impl LanguageServer for RaziLspBackend {
         self.client
             .log_message(
                 MessageType::INFO,
-                "razi-lsp ready — محرك اللغة لملفات المنطق العربي (.mntq)",
+                "razi-lsp ready: محرك اللغة لملفات المنطق العربي (.mntq)",
             )
             .await;
     }
@@ -150,7 +150,7 @@ impl LanguageServer for RaziLspBackend {
                 let mut wc = 0;
                 let lean = emit_formula_lean(module, &a.formula, "F.w0", &mut wc);
                 let md = format!(
-                    "### {} — `{}`\n\n**صيغة كريبكي الموجهة (Kripke Modal FOL):**\n```text\n{}\n```\n\n**معاينة Lean 4 (`Razi.Core`):**\n```lean\n{}\n```",
+                    "### {}: `{}`\n\n**صيغة كريبكي الموجهة (Kripke Modal FOL):**\n```text\n{}\n```\n\n**معاينة Lean 4 (`Razi.Core`):**\n```lean\n{}\n```",
                     a.kind.arabic_name(),
                     a.arabic_label,
                     kripke,
@@ -172,7 +172,7 @@ impl LanguageServer for RaziLspBackend {
                 let mut wc = 0;
                 let lean = emit_formula_lean(module, &c.formula, "F.w0", &mut wc);
                 let md = format!(
-                    "### دعوى / مطلوب — `{}`\n\n**صيغة كريبكي الموجهة:**\n```text\n{}\n```\n\n**معاينة Lean 4:**\n```lean\n{}\n```",
+                    "### دعوى / مطلوب: `{}`\n\n**صيغة كريبكي الموجهة:**\n```text\n{}\n```\n\n**معاينة Lean 4:**\n```lean\n{}\n```",
                     c.arabic_label, kripke, lean
                 );
                 return Ok(Some(Hover {

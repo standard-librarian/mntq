@@ -17,10 +17,10 @@ open Razi.Core
 /-!
 # `Razi.Texts.RaziMatalib.TotalityOfContingents`
 
-- **الكتاب:** المطالب العالية من العلم الإلهي ( الجزء الأول — إثبات الواجب وإبطال التسلسل )
+- **الكتاب:** المطالب العالية من العلم الإلهي ( الجزء الأول : إثبات الواجب وإبطال التسلسل )
 - **المصنّف:** الإمام فخر الدين محمد بن عمر الرازي ( ت ٦٠٦ هـ )
 - **المتن:** برهان إمكان جملة الممكنات والمنع على مبدأ التركيب
-- **الإطار الموجه:** `S5` (إطار S5 (الضرورة العقلية السينوية–الرازية))
+- **الإطار الموجه:** `S5` (إطار S5 (الضرورة العقلية السينوية-الرازية))
 
 **Epistemic Notice:** Formal validity verified relative to explicit premise hypotheses and modal frame assumptions below. Zero `sorry`, zero custom global `axiom`s.
 -/
